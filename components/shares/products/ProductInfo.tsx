@@ -1,10 +1,10 @@
 
 import styles from "./styles.module.css";
 
-export default function ProductInfo({ product }) {
+export default function ProductInfo({ product }: { product: any }) {
     return (
         <div className={styles.info}>
-     
+
 
             <div className={styles.sellerCard}>
                 <h3>فروشنده</h3>
@@ -25,7 +25,7 @@ export default function ProductInfo({ product }) {
 
                 <div className={styles.infoRow}>
                     <span className="material-symbols-rounded stockIcon">
-                    fact_check
+                        fact_check
                     </span>
                     <span>
                         {product.available ? "موجود در انبار" : "ناموجود"}
@@ -43,7 +43,7 @@ export default function ProductInfo({ product }) {
             <div className={styles.specifications}>
                 <h3>مشخصات محصول</h3>
 
-                {product.specifications.map((item) => (
+                {product.specifications.map((item: any) => (
                     <div className={styles.specRow} key={item.label}>
                         <span>{item.label}</span>
                         <strong>{item.value}</strong>
