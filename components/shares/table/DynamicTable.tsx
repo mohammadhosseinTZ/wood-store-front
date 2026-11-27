@@ -153,7 +153,24 @@ function DynamicTable<T extends { id: number | string }>({
                   overflow: "auto",
                   "&>div": {
                     minWidth: "1000px"
-                  }
+                  },
+
+                  // عنوان ستون‌ها و مقدار ردیف‌ها هر دو راست‌چین باشند
+                  "& .MuiDataGrid-columnHeaderTitleContainer": {
+                    justifyContent: "flex-start",
+                  },
+
+                  // وسط‌چین شدن عمودی مقادیر داخل سلول‌ها
+                  "& .MuiDataGrid-cell": {
+                    display: "flex",
+                    alignItems: "center",
+                    textAlign: "right",
+                    lineHeight: 1.6,
+                  },
+                  "& .MuiDataGrid-cell.MuiDataGrid-cell--textLeft, & .MuiDataGrid-cell.MuiDataGrid-cell--textRight, & .MuiDataGrid-cell.MuiDataGrid-cell--textCenter": {
+                    justifyContent: "flex-start",
+                    textAlign: "right",
+                  },
                 }}
                 slotProps={{
 

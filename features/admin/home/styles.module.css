@@ -1,0 +1,20 @@
+.dashboard {
+  padding: 28px;
+  background: #fff;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius--card);
+}
+
+.title {
+  margin: 0 0 12px;
+  font-size: 24px;
+  color: var(--color-primary);
+}
+
+.description {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--color-primary);
+  opacity: .8;
+}
