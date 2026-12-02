@@ -1,3 +1,10 @@
+import {
+  ApiRequestError,
+  getApiErrorMessage,
+  isApiErrorResponse,
+  isServerErrorStatus,
+  resolveApiStatus,
+} from '@/lib/api-error';
 import { API_BASE_URL } from '@/lib/config';
 import type { Hero, HeroesResponse } from '@/types/hero';
 
@@ -7,8 +14,12 @@ export async function getHeroes(): Promise<Hero[]> {
   const response = await fetch(HEROES_ENDPOINT, { cache: 'no-store' });
   const body = (await response.json()) as HeroesResponse;
 
-  if (!response.ok || body.status === 'error') {
-    throw new Error(body.message || 'خطا در دریافت اطلاعات بخش معرفی');
+  if (isApiErrorResponse(response, body)) {
+    const status = resolveApiStatus(response.status, body);
+    throw new ApiRequestError(
+      getApiErrorMessage(body, 'خطا در دریافت اطلاعات بخش معرفی', response.status),
+      isServerErrorStatus(status),
+    );
   }
 
   return body.data ?? [];

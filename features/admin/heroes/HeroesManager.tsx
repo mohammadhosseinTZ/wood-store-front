@@ -5,6 +5,8 @@ import CrudModal from '@/components/admin/crud/CrudModal';
 import AdminToast, {
   type AdminToastSeverity,
 } from '@/components/admin/feedback/AdminToast';
+import { isServerApiError } from '@/lib/api-error';
+import { formatRowNumber } from '@/lib/table';
 import {
   createHero,
   deleteHero,
@@ -37,10 +39,12 @@ export default function HeroesManager() {
       const items = await getHeroes();
       setHeroes(items);
     } catch (error) {
-      showToast(
-        error instanceof Error ? error.message : 'خطا در بارگذاری اطلاعات هیرو',
-        'error',
-      );
+      if (!isServerApiError(error)) {
+        showToast(
+          error instanceof Error ? error.message : 'خطا در بارگذاری اطلاعات هیرو',
+          'error',
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -60,10 +64,12 @@ export default function HeroesManager() {
       showToast('اطلاعات هیرو با موفقیت ثبت شد.', 'success');
       await loadHeroes();
     } catch (error) {
-      showToast(
-        error instanceof Error ? error.message : 'خطا در ذخیره اطلاعات هیرو',
-        'error',
-      );
+      if (!isServerApiError(error)) {
+        showToast(
+          error instanceof Error ? error.message : 'خطا در ذخیره اطلاعات هیرو',
+          'error',
+        );
+      }
       throw error;
     } finally {
       setSaving(false);
@@ -80,10 +86,12 @@ export default function HeroesManager() {
       showToast('اطلاعات هیرو حذف شد.', 'success');
       await loadHeroes();
     } catch (error) {
-      showToast(
-        error instanceof Error ? error.message : 'خطا در حذف اطلاعات هیرو',
-        'error',
-      );
+      if (!isServerApiError(error)) {
+        showToast(
+          error instanceof Error ? error.message : 'خطا در حذف اطلاعات هیرو',
+          'error',
+        );
+      }
     } finally {
       setSaving(false);
     }
@@ -157,9 +165,9 @@ export default function HeroesManager() {
                 </td>
               </tr>
             ) : (
-              heroes.map((hero) => (
+              heroes.map((hero, index) => (
                 <tr key={hero.id}>
-                  <td>{hero.id}</td>
+                  <td>{formatRowNumber(index + 1)}</td>
                   <td>
                     <span className={styles.truncate} title={hero.title}>
                       {hero.title}

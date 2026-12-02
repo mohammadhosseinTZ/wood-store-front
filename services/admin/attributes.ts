@@ -1,6 +1,17 @@
+import {
+  ApiRequestError,
+  getApiErrorMessage,
+  isApiErrorResponse,
+  isServerErrorStatus,
+  resolveApiStatus,
+} from '@/lib/api-error';
 import { API_BASE_URL } from '@/lib/config';
 import type {
+  AdminAttribute,
   AdminAttributeMutationEnvelope,
+  AdminAttributeOptionMutationEnvelope,
+  AdminAttributeOptionPayload,
+  AdminAttributeOptionsEnvelope,
   AdminAttributePayload,
   AdminAttributesEnvelope,
   AdminAttributeValidationErrors,
@@ -8,11 +19,11 @@ import type {
 
 const ATTRIBUTES_ENDPOINT = `${API_BASE_URL}/attributes`;
 
-export class AdminAttributeApiError extends Error {
+export class AdminAttributeApiError extends ApiRequestError {
   fields?: AdminAttributeValidationErrors;
 
-  constructor(message: string, fields?: AdminAttributeValidationErrors) {
-    super(message);
+  constructor(message: string, fields?: AdminAttributeValidationErrors, isServerError = false) {
+    super(message, isServerError);
     this.name = 'AdminAttributeApiError';
     this.fields = fields;
   }
@@ -21,12 +32,17 @@ export class AdminAttributeApiError extends Error {
 async function parseResponse<T>(response: Response): Promise<T> {
   const body = await response.json().catch(() => ({}));
 
-  if (!response.ok || body.status === 'error') {
+  if (isApiErrorResponse(response, body)) {
     const fields = body.data && typeof body.data === 'object' && !Array.isArray(body.data)
       ? (body.data as AdminAttributeValidationErrors)
       : undefined;
+    const status = resolveApiStatus(response.status, body);
 
-    throw new AdminAttributeApiError(body.message || 'خطا در ارتباط با سرور', fields);
+    throw new AdminAttributeApiError(
+      getApiErrorMessage(body, 'خطا در ارتباط با سرور', response.status),
+      fields,
+      isServerErrorStatus(status),
+    );
   }
 
   return body as T;
@@ -43,11 +59,29 @@ function buildFormData(payload: AdminAttributePayload): FormData {
   return formData;
 }
 
+function buildOptionFormData(payload: AdminAttributeOptionPayload): FormData {
+  const formData = new FormData();
+  formData.append('value', payload.value);
+  return formData;
+}
+
 export async function getAttributes(page = 1): Promise<AdminAttributesEnvelope> {
   const response = await fetch(`${ATTRIBUTES_ENDPOINT}?page=${page}`, {
     cache: 'no-store',
   });
   return parseResponse<AdminAttributesEnvelope>(response);
+}
+
+export async function getAllAttributes(): Promise<AdminAttribute[]> {
+  const firstPage = await getAttributes(1);
+  const remainingPages = await Promise.all(
+    Array.from(
+      { length: Math.max(0, firstPage.data.last_page - 1) },
+      (_, index) => getAttributes(index + 2),
+    ),
+  );
+
+  return [firstPage, ...remainingPages].flatMap((result) => result.data.data);
 }
 
 export async function createAttribute(
@@ -79,4 +113,52 @@ export async function deleteAttribute(id: number): Promise<AdminAttributeMutatio
     method: 'DELETE',
   });
   return parseResponse<AdminAttributeMutationEnvelope>(response);
+}
+
+export async function getAttributeOptions(
+  attributeId: number,
+  page = 1,
+): Promise<AdminAttributeOptionsEnvelope> {
+  const response = await fetch(
+    `${ATTRIBUTES_ENDPOINT}/${attributeId}/options?page=${page}`,
+    { cache: 'no-store' },
+  );
+  return parseResponse<AdminAttributeOptionsEnvelope>(response);
+}
+
+export async function createAttributeOption(
+  attributeId: number,
+  payload: AdminAttributeOptionPayload,
+): Promise<AdminAttributeOptionMutationEnvelope> {
+  const formData = buildOptionFormData(payload);
+  formData.append('attribute_id', String(attributeId));
+
+  const response = await fetch(`${ATTRIBUTES_ENDPOINT}/${attributeId}/options`, {
+    method: 'POST',
+    body: formData,
+  });
+  return parseResponse<AdminAttributeOptionMutationEnvelope>(response);
+}
+
+export async function updateAttributeOption(
+  optionId: number,
+  payload: AdminAttributeOptionPayload,
+): Promise<AdminAttributeOptionMutationEnvelope> {
+  const formData = buildOptionFormData(payload);
+  formData.append('_method', 'PUT');
+
+  const response = await fetch(`${ATTRIBUTES_ENDPOINT}/${optionId}/options`, {
+    method: 'POST',
+    body: formData,
+  });
+  return parseResponse<AdminAttributeOptionMutationEnvelope>(response);
+}
+
+export async function deleteAttributeOption(
+  optionId: number,
+): Promise<AdminAttributeOptionMutationEnvelope> {
+  const response = await fetch(`${ATTRIBUTES_ENDPOINT}/${optionId}/options`, {
+    method: 'DELETE',
+  });
+  return parseResponse<AdminAttributeOptionMutationEnvelope>(response);
 }

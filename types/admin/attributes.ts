@@ -17,6 +17,18 @@ export type AdminAttributePayload = {
   unit?: string;
 };
 
+export type AdminAttributeOption = {
+  id: number;
+  attribute_id: number;
+  value: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminAttributeOptionPayload = {
+  value: string;
+};
+
 export type AdminAttributesEnvelope = {
   status: number;
   message: string | null;
@@ -29,10 +41,28 @@ export type AdminAttributesEnvelope = {
   };
 };
 
+export type AdminAttributeOptionsEnvelope = {
+  status: number;
+  message: string | null;
+  data: {
+    current_page: number;
+    data: AdminAttributeOption[];
+    last_page: number;
+    per_page: number;
+    total: number;
+  };
+};
+
 export type AdminAttributeMutationEnvelope = {
   status: number | string;
   message: string | null;
   data: AdminAttribute | Record<string, unknown>;
+};
+
+export type AdminAttributeOptionMutationEnvelope = {
+  status: number | string;
+  message: string | null;
+  data: AdminAttributeOption | Record<string, unknown>;
 };
 
 export type AdminAttributeValidationErrors = Record<string, string[]>;

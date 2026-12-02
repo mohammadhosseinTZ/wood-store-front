@@ -236,6 +236,12 @@
   box-shadow: 0 0 0 3px rgba(242, 196, 106, .35);
 }
 
+.input[aria-invalid="true"],
+.select[aria-invalid="true"],
+.textarea[aria-invalid="true"] {
+  border-color: #b3261e;
+}
+
 .checkboxRow {
   display: flex;
   align-items: center;

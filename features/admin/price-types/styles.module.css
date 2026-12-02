@@ -1,0 +1,149 @@
+.wrapper {
+  width: 100%;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 24px;
+  color: var(--color-primary);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-primary);
+  opacity: .7;
+}
+
+.primaryButton,
+.secondaryButton,
+.dangerButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius--card);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: opacity .2s ease;
+}
+
+.primaryButton {
+  background: var(--color-primary);
+  color: var(--color-secondary);
+}
+
+.secondaryButton {
+  background: transparent;
+  border-color: var(--color-accent);
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.dangerButton {
+  background: #b3261e;
+  color: #fff;
+}
+
+.primaryButton:hover,
+.secondaryButton:hover,
+.dangerButton:hover {
+  opacity: .85;
+}
+
+.error,
+.loading {
+  padding: 12px 16px;
+  margin: 0 0 16px;
+  border-radius: var(--radius--card);
+  font-size: 14px;
+}
+
+.error {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.loading {
+  background: #fff;
+  color: var(--color-primary);
+  border: 1px solid var(--color-accent);
+}
+
+.dialogText {
+  margin: 0 0 24px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-primary);
+}
+
+.dialogActions,
+.formActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-accent);
+  border-radius: 8px;
+  background: var(--color-muted);
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.input:focus {
+  border-color: var(--color-secondary);
+  box-shadow: 0 0 0 3px rgba(242, 196, 106, .35);
+}
+
+.input[aria-invalid="true"] {
+  border-color: #b3261e;
+}
+
+.fieldError,
+.formError {
+  margin: 0;
+  font-size: 12px;
+  color: #b3261e;
+}
+
+.formError {
+  font-size: 13px;
+}
+
+@media screen and (max-width: 600px) {
+  .headerRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

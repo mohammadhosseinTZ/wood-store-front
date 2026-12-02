@@ -1,7 +1,15 @@
+import {
+  ApiRequestError,
+  getApiErrorMessage,
+  isApiErrorResponse,
+  isServerErrorStatus,
+  resolveApiStatus,
+} from '@/lib/api-error';
 import { API_BASE_URL, API_ORIGIN } from '@/lib/config';
 import type {
   AdminCategoriesEnvelope,
   AdminCategory,
+  AdminCategoryListEnvelope,
   AdminCategoryPayload,
   AdminMutationEnvelope,
   AdminValidationErrors,
@@ -9,11 +17,11 @@ import type {
 
 const CATEGORIES_ENDPOINT = `${API_BASE_URL}/categories`;
 
-export class AdminApiError extends Error {
+export class AdminApiError extends ApiRequestError {
   fields?: AdminValidationErrors;
 
-  constructor(message: string, fields?: AdminValidationErrors) {
-    super(message);
+  constructor(message: string, fields?: AdminValidationErrors, isServerError = false) {
+    super(message, isServerError);
     this.name = 'AdminApiError';
     this.fields = fields;
   }
@@ -27,10 +35,13 @@ function getValidationErrors(data: unknown): AdminValidationErrors | undefined {
 async function parseResponse<T>(response: Response): Promise<T> {
   const body = await response.json().catch(() => ({}));
 
-  if (!response.ok || body.status === 'error') {
+  if (isApiErrorResponse(response, body)) {
+    // وقتی message خالی است، متن خطا ممکن است داخل data به صورت رشته باشد
+    const status = resolveApiStatus(response.status, body);
     throw new AdminApiError(
-      body.message || 'خطا در ارتباط با سرور',
+      getApiErrorMessage(body, 'خطا در ارتباط با سرور', response.status),
       getValidationErrors(body.data),
+      isServerErrorStatus(status),
     );
   }
 
@@ -48,6 +59,15 @@ export async function getCategories(page = 1): Promise<AdminCategoriesEnvelope> 
     cache: 'no-store',
   });
   return parseResponse<AdminCategoriesEnvelope>(response);
+}
+
+/** لیست کامل دسته بندی ها همراه با والد؛ از این برای دراپ داون ها استفاده می‌شود. */
+export async function getCategoryList(): Promise<AdminCategory[]> {
+  const response = await fetch(`${CATEGORIES_ENDPOINT}/list`, {
+    cache: 'no-store',
+  });
+  const body = await parseResponse<AdminCategoryListEnvelope>(response);
+  return body.data;
 }
 
 export async function getAllCategories(): Promise<AdminCategory[]> {

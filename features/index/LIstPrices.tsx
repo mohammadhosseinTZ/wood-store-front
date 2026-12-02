@@ -15,9 +15,11 @@ import {
 
 import DynamicTable from "@/components/shares/table/DynamicTable";
 import TitleWrapper from "@/components/shares/TitleWrapper";
+import { formatRowNumber, ROW_NUMBER_FIELD, withRowNumbers } from "@/lib/table";
 import KeyboardArrowLeftIcon from "@mui/icons-material/KeyboardArrowLeft";
 import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
 import Link from "next/link";
+import type { GridRenderCellParams } from "@mui/x-data-grid";
 
 type Product = {
     id: number;
@@ -171,7 +173,7 @@ const formatPrice = (price: number | null) => {
 export default function ListPrices() {
     const [selectedCategory, setSelectedCategory] = useState<number>(1);
     const [selectedSubCategory, setSelectedSubCategory] = useState<number>(11);
-    const [page, setPage] = useState(1);
+    const [page, setPage] = useState(0);
 
     // Selected main category
     const activeCategory = useMemo(
@@ -200,12 +202,13 @@ export default function ListPrices() {
     // Table columns
     const columns = [
         {
-            field: "id",
+            field: ROW_NUMBER_FIELD,
             headerName: "ردیف",
             width: 80,
-            sortable: true,
+            sortable: false,
             align: "center",
             headerAlign: "center",
+            renderCell: (params: GridRenderCellParams) => formatRowNumber(Number(params.value ?? 0)),
         },
         {
             field: "name",
@@ -275,7 +278,7 @@ export default function ListPrices() {
         // Select first subcategory automatically
         setSelectedSubCategory(category?.children?.[0]?.id ?? 0);
 
-        setPage(1);
+        setPage(0);
     };
 
     // Change subcategory
@@ -284,7 +287,7 @@ export default function ListPrices() {
         newValue: number
     ) => {
         setSelectedSubCategory(newValue);
-        setPage(1);
+        setPage(0);
     };
 
     return (
@@ -447,7 +450,7 @@ export default function ListPrices() {
                     }}>
                         <DynamicTable
                             columns={columns}
-                            rows={products}
+                            rows={withRowNumbers(products)}
                             paginateCount={Math.ceil(products.length / 10)}
                             page={page}
                             setPage={setPage as any}

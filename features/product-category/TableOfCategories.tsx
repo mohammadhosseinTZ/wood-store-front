@@ -3,6 +3,7 @@
 import { useState } from "react";
 import DynamicTable from "@/components/shares/table/DynamicTable";
 import { GridColDef } from "@mui/x-data-grid";
+import { formatRowNumber, ROW_NUMBER_FIELD, withRowNumbers } from "@/lib/table";
 const products = [
     {
         id: 1,
@@ -113,9 +114,11 @@ const products = [
 
 const columns: GridColDef[] = [
     {
-        field: "id",
+        field: ROW_NUMBER_FIELD,
         headerName: "شناسه",
         width: 90,
+        sortable: false,
+        renderCell: (params) => formatRowNumber(Number(params.value ?? 0)),
     },
     {
         field: "name",
@@ -150,12 +153,13 @@ const columns: GridColDef[] = [
 ];
 
 export default function TableOfCategories() {
-    const [page, setPage] = useState(1);
+    const [page, setPage] = useState(0);
+    const rows = withRowNumbers(products);
 
     return (<>
         <DynamicTable
             columns={columns}
-            rows={products}
+            rows={rows}
             paginateCount={Math.ceil(products.length / 10)}
             page={page}
             setPage={setPage as any}

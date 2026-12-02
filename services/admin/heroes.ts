@@ -1,3 +1,10 @@
+import {
+  ApiRequestError,
+  getApiErrorMessage,
+  isApiErrorResponse,
+  isServerErrorStatus,
+  resolveApiStatus,
+} from '@/lib/api-error';
 import { API_BASE_URL } from '@/lib/config';
 import type {
   Hero,
@@ -8,11 +15,11 @@ import type {
 
 const HEROES_ENDPOINT = `${API_BASE_URL}/heroes`;
 
-export class AdminHeroApiError extends Error {
+export class AdminHeroApiError extends ApiRequestError {
   fields?: Record<string, string[]>;
 
-  constructor(message: string, fields?: Record<string, string[]>) {
-    super(message);
+  constructor(message: string, fields?: Record<string, string[]>, isServerError = false) {
+    super(message, isServerError);
     this.name = 'AdminHeroApiError';
     this.fields = fields;
   }
@@ -21,12 +28,17 @@ export class AdminHeroApiError extends Error {
 async function parseResponse<T>(response: Response): Promise<T> {
   const body = await response.json().catch(() => ({}));
 
-  if (!response.ok || body.status === 'error') {
+  if (isApiErrorResponse(response, body)) {
     const fields = body.data && typeof body.data === 'object' && !Array.isArray(body.data)
       ? (body.data as Record<string, string[]>)
       : undefined;
+    const status = resolveApiStatus(response.status, body);
 
-    throw new AdminHeroApiError(body.message || 'خطا در ارتباط با سرور', fields);
+    throw new AdminHeroApiError(
+      getApiErrorMessage(body, 'خطا در ارتباط با سرور', response.status),
+      fields,
+      isServerErrorStatus(status),
+    );
   }
 
   return body as T;

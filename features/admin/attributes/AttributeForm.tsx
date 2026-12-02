@@ -1,22 +1,29 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm, type Resolver } from 'react-hook-form';
 import CrudModal from '@/components/admin/crud/CrudModal';
+import { isServerApiError } from '@/lib/api-error';
 import { AdminAttributeApiError } from '@/services/admin/attributes';
 import type {
   AdminAttribute,
   AdminAttributePayload,
   AdminAttributeType,
-  AdminAttributeValidationErrors,
 } from '@/types/admin/attributes';
+import {
+  ATTRIBUTE_FORM_FIELDS,
+  ATTRIBUTE_TYPES,
+  attributeSchema,
+  type AttributeFormValues,
+} from './attributeSchema';
 import styles from './styles.module.css';
 
-const TYPE_OPTIONS: { value: AdminAttributeType; label: string }[] = [
-  { value: 'select', label: 'انتخابی' },
-  { value: 'text', label: 'متنی' },
-  { value: 'number', label: 'عددی' },
-  { value: 'boolean', label: 'بله/خیر' },
-];
+const TYPE_LABELS: Record<AdminAttributeType, string> = {
+  select: 'انتخابی',
+  text: 'متنی',
+  number: 'عددی',
+  boolean: 'بله/خیر',
+};
 
 type Props = {
   attribute: AdminAttribute | null;
@@ -26,38 +33,63 @@ type Props = {
 };
 
 export default function AttributeForm({ attribute, saving, onCancel, onSubmit }: Props) {
-  const [name, setName] = useState(attribute?.name ?? '');
-  const [slug, setSlug] = useState(attribute?.slug ?? '');
-  const [type, setType] = useState<AdminAttributeType>(attribute?.type ?? 'select');
-  const [unit, setUnit] = useState(attribute?.unit ?? '');
-  const [errors, setErrors] = useState<AdminAttributeValidationErrors>({});
-  const [formError, setFormError] = useState('');
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<AttributeFormValues>({
+    resolver: zodResolver(attributeSchema) as Resolver<AttributeFormValues>,
+    defaultValues: {
+      name: attribute?.name ?? '',
+      slug: attribute?.slug ?? '',
+      type: attribute?.type ?? 'select',
+      unit: attribute?.unit ?? '',
+    },
+  });
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setErrors({});
-    setFormError('');
+  const submit = handleSubmit(async (values) => {
+    const payload: AdminAttributePayload = {
+      name: values.name.trim(),
+      slug: values.slug.trim(),
+      type: values.type,
+      unit: values.unit.trim() || undefined,
+    };
 
     try {
-      await onSubmit({ name, slug, type, unit });
+      await onSubmit(payload);
     } catch (error) {
-      if (error instanceof AdminAttributeApiError && error.fields) {
-        setErrors(error.fields);
-      } else {
-        setFormError(error instanceof Error ? error.message : 'خطا در ذخیره ویژگی');
-      }
-    }
-  };
+      if (isServerApiError(error)) return;
 
-  const errorOf = (field: string) => errors[field]?.[0];
+      if (error instanceof AdminAttributeApiError && error.fields) {
+        let hasFieldError = false;
+
+        ATTRIBUTE_FORM_FIELDS.forEach((field) => {
+          const message = error.fields?.[field]?.[0];
+          if (message) {
+            hasFieldError = true;
+            setError(field, { type: 'server', message });
+          }
+        });
+
+        if (hasFieldError) return;
+      }
+
+      setError('root', {
+        message: error instanceof Error ? error.message : 'خطا در ذخیره ویژگی',
+      });
+    }
+  });
 
   return (
     <CrudModal
       title={attribute ? 'ویرایش ویژگی' : 'ویژگی جدید'}
       size="large"
     >
-      <form onSubmit={handleSubmit}>
-        {formError && <p className={styles.formError} role="alert">{formError}</p>}
+      <form onSubmit={submit} noValidate>
+        {errors.root?.message && (
+          <p className={styles.formError} role="alert">{errors.root.message}</p>
+        )}
 
         <div className={styles.formGrid}>
           <div className={styles.field}>
@@ -65,12 +97,12 @@ export default function AttributeForm({ attribute, saving, onCancel, onSubmit }:
             <input
               className={styles.input}
               id="attribute-name"
-              required
-              maxLength={255}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
+              aria-invalid={Boolean(errors.name)}
+              {...register('name')}
             />
-            {errorOf('name') && <span className={styles.fieldError}>{errorOf('name')}</span>}
+            {errors.name?.message && (
+              <span className={styles.fieldError}>{errors.name.message}</span>
+            )}
           </div>
 
           <div className={styles.field}>
@@ -79,11 +111,12 @@ export default function AttributeForm({ attribute, saving, onCancel, onSubmit }:
               className={styles.input}
               id="attribute-slug"
               dir="ltr"
-              required
-              value={slug}
-              onChange={(event) => setSlug(event.target.value)}
+              aria-invalid={Boolean(errors.slug)}
+              {...register('slug')}
             />
-            {errorOf('slug') && <span className={styles.fieldError}>{errorOf('slug')}</span>}
+            {errors.slug?.message && (
+              <span className={styles.fieldError}>{errors.slug.message}</span>
+            )}
           </div>
 
           <div className={styles.field}>
@@ -91,15 +124,16 @@ export default function AttributeForm({ attribute, saving, onCancel, onSubmit }:
             <select
               className={styles.select}
               id="attribute-type"
-              required
-              value={type}
-              onChange={(event) => setType(event.target.value as AdminAttributeType)}
+              aria-invalid={Boolean(errors.type)}
+              {...register('type')}
             >
-              {TYPE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
+              {ATTRIBUTE_TYPES.map((type) => (
+                <option key={type} value={type}>{TYPE_LABELS[type]}</option>
               ))}
             </select>
-            {errorOf('type') && <span className={styles.fieldError}>{errorOf('type')}</span>}
+            {errors.type?.message && (
+              <span className={styles.fieldError}>{errors.type.message}</span>
+            )}
           </div>
 
           <div className={styles.field}>
@@ -107,11 +141,12 @@ export default function AttributeForm({ attribute, saving, onCancel, onSubmit }:
             <input
               className={styles.input}
               id="attribute-unit"
-              maxLength={50}
-              value={unit}
-              onChange={(event) => setUnit(event.target.value)}
+              aria-invalid={Boolean(errors.unit)}
+              {...register('unit')}
             />
-            {errorOf('unit') && <span className={styles.fieldError}>{errorOf('unit')}</span>}
+            {errors.unit?.message && (
+              <span className={styles.fieldError}>{errors.unit.message}</span>
+            )}
           </div>
         </div>
 

@@ -17,7 +17,7 @@ export type AdminCategoryPayload = {
   parent_id?: number | null;
   name: string;
   slug: string;
-  description?: string;
+  description?: string | null;
   image?: File | null;
   is_active?: boolean;
   sort_order?: number;
@@ -33,6 +33,12 @@ export type AdminCategoriesEnvelope = {
     per_page: number;
     total: number;
   };
+};
+
+export type AdminCategoryListEnvelope = {
+  status: number;
+  message: string | null;
+  data: AdminCategory[];
 };
 
 export type AdminMutationEnvelope = {

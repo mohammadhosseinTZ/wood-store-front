@@ -47,6 +47,92 @@
   color: var(--color-primary);
 }
 
+.navLinkActive {
+  background: var(--color-secondary);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.accordionButton {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--radius--card);
+  background: transparent;
+  color: var(--color-secondary);
+  font-family: inherit;
+  font-size: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease;
+}
+
+.accordionButton:hover,
+.accordionButton:focus-visible {
+  background: var(--color-secondary);
+  color: var(--color-primary);
+}
+
+.accordionChevron {
+  margin-inline-start: auto;
+  font-size: 20px;
+  transition: transform .2s ease;
+}
+
+.accordionChevronOpen {
+  transform: rotate(180deg);
+}
+
+.subNavList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subNavLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 10px;
+  padding-inline-start: 28px;
+  padding-inline-end: 16px;
+  border-radius: var(--radius--card);
+  color: var(--color-secondary);
+  font-size: 14px;
+  text-decoration: none;
+  opacity: .85;
+  transition: background-color .2s ease, color .2s ease, opacity .2s ease;
+}
+
+.subNavLink .material-symbols-rounded {
+  font-size: 18px;
+}
+
+.subNavLink:hover,
+.subNavLink:focus-visible {
+  background: rgba(242, 196, 106, .18);
+  opacity: 1;
+}
+
+.subNavLinkActive {
+  background: var(--color-secondary);
+  color: var(--color-primary);
+  opacity: 1;
+  font-weight: 600;
+}
+
 .main {
   flex: 1;
   min-width: 0;
@@ -113,6 +199,11 @@
 
   .navList {
     flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .accordion {
+    flex: 1 1 100%;
   }
 
   .navbar {

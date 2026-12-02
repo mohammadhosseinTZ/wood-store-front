@@ -3,6 +3,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GridColDef } from '@mui/x-data-grid';
 import DynamicTable from '@/components/shares/table/DynamicTable';
+import AdminToast, {
+  type AdminToastSeverity,
+} from '@/components/admin/feedback/AdminToast';
+import { isServerApiError } from '@/lib/api-error';
+import {
+  formatRowNumber,
+  ROW_NUMBER_FIELD,
+  withRowNumbers,
+} from '@/lib/table';
 import {
   AdminApiError,
   createCategory,
@@ -25,10 +34,16 @@ type ModalState =
   | { mode: 'edit'; category: AdminCategory }
   | null;
 
+type ToastState = {
+  message: string;
+  severity: AdminToastSeverity;
+};
+
 export default function CategoriesManager() {
   const [rows, setRows] = useState<AdminCategory[]>([]);
   const [parentOptions, setParentOptions] = useState<AdminCategory[]>([]);
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(0);
   const [lastPage, setLastPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -36,6 +51,11 @@ export default function CategoriesManager() {
   const [modal, setModal] = useState<ModalState>(null);
   const [deleting, setDeleting] = useState<AdminCategory | null>(null);
   const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const showToast = (message: string, severity: AdminToastSeverity) => {
+    setToast({ message, severity });
+  };
 
   const loadCategories = useCallback(async () => {
     setLoading(true);
@@ -43,9 +63,12 @@ export default function CategoriesManager() {
     try {
       const response: AdminCategoriesEnvelope = await getCategories(page + 1);
       setRows(response.data.data);
+      setPageSize(response.data.per_page);
       setLastPage(response.data.last_page);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'خطا در بارگذاری دسته بندی ها');
+      if (!isServerApiError(loadError)) {
+        setError(loadError instanceof Error ? loadError.message : 'خطا در بارگذاری دسته بندی ها');
+      }
     } finally {
       setLoading(false);
     }
@@ -81,7 +104,10 @@ export default function CategoriesManager() {
       setModal(null);
       await Promise.all([loadCategories(), loadParentOptions()]);
     } catch (saveError) {
-      if (!(saveError instanceof AdminApiError && saveError.fields)) {
+      if (
+        !isServerApiError(saveError) &&
+        !(saveError instanceof AdminApiError && saveError.fields)
+      ) {
         setError(saveError instanceof Error ? saveError.message : 'خطا در ذخیره دسته بندی');
       }
       throw saveError;
@@ -95,20 +121,39 @@ export default function CategoriesManager() {
 
     setSaving(true);
     setNotice('');
+    setError('');
     try {
       await deleteCategory(deleting.id);
       setDeleting(null);
       setNotice('دسته بندی حذف شد.');
       await Promise.all([loadCategories(), loadParentOptions()]);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : 'خطا در حذف دسته بندی');
+      // پنجره تایید بسته میشود تا toast زیر لایه آن پنهان نماند
+      setDeleting(null);
+      if (!isServerApiError(deleteError)) {
+        showToast(
+          deleteError instanceof Error ? deleteError.message : 'خطا در حذف دسته بندی',
+          'error',
+        );
+      }
     } finally {
       setSaving(false);
     }
   };
 
+  const tableRows = useMemo(
+    () => withRowNumbers(rows, page, pageSize),
+    [rows, page, pageSize],
+  );
+
   const columns = useMemo<GridColDef[]>(() => [
-    { field: 'id', headerName: 'شناسه', width: 80 },
+    {
+      field: ROW_NUMBER_FIELD,
+      headerName: 'شناسه',
+      width: 80,
+      sortable: false,
+      renderCell: (params) => formatRowNumber(Number(params.value ?? 0)),
+    },
     { field: 'name', headerName: 'نام', flex: 1, minWidth: 150 },
     {
       field: 'slug',
@@ -177,7 +222,7 @@ export default function CategoriesManager() {
       ) : (
         <DynamicTable
           columns={columns}
-          rows={rows}
+          rows={tableRows}
           paginateCount={lastPage}
           page={page}
           setPage={setPage as any}
@@ -223,6 +268,13 @@ export default function CategoriesManager() {
           </div>
         </div>
       )}
+
+      <AdminToast
+        open={Boolean(toast)}
+        message={toast?.message ?? ''}
+        severity={toast?.severity ?? 'success'}
+        onClose={() => setToast(null)}
+      />
     </section>
   );
 }

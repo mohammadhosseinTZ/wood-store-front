@@ -7,14 +7,6 @@ import ContainedLink from '../buttons/ContainedLink';
 import HeroSkeleton from './HeroSkeleton';
 import styles from './styles.module.css';
 
-const FALLBACK_HERO: Hero = {
-  id: 0,
-  title: 'صنایع چوبی تشکر',
-  description_part_one: 'مرکز تخصصی فروش انواع ورق خام MDF و محصولات چوبی',
-  description_part_two:
-    'تامین کننده برترین برندهای ورق MDF با کیفیت تضمینی، تنوع رنگ بی‌نظیر و قیمت رقابتی برای پروژه‌های صنعتی و دکوراسیون داخلی.',
-};
-
 export default function HeroPage() {
   const [hero, setHero] = useState<Hero | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,24 +30,24 @@ export default function HeroPage() {
     };
   }, []);
 
-  const content = hero ?? FALLBACK_HERO;
+  if (!loading && !hero) return null;
 
   return (
     <section
       className={styles.heroWrapper}
-      aria-labelledby="hero-title"
+      aria-labelledby={loading ? undefined : 'hero-title'}
       aria-busy={loading}
     >
       <div>
         {loading ? (
-          <HeroSkeleton title={FALLBACK_HERO.title} />
-        ) : (
+          <HeroSkeleton />
+        ) : hero ? (
           <div className={styles.hero}>
-            <h1 id="hero-title">{content.title}</h1>
-            <p className={styles.subtitle}>{content.description_part_one}</p>
-            <p className={styles.description}>{content.description_part_two}</p>
+            <h1 id="hero-title">{hero.title}</h1>
+            <p className={styles.subtitle}>{hero.description_part_one}</p>
+            <p className={styles.description}>{hero.description_part_two}</p>
           </div>
-        )}
+        ) : null}
 
         <nav className={styles.heroActions} aria-label="دسترسی سریع">
           <div className={styles.products}>

@@ -1,0 +1,342 @@
+.wrapper {
+  width: 100%;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 24px;
+  color: var(--color-primary);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-primary);
+  opacity: .7;
+}
+
+.primaryButton,
+.secondaryButton,
+.dangerButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius--card);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: opacity .2s ease, background-color .2s ease, color .2s ease;
+}
+
+.primaryButton {
+  background: var(--color-primary);
+  color: var(--color-secondary);
+}
+
+.secondaryButton {
+  background: transparent;
+  border-color: var(--color-accent);
+  color: var(--color-primary);
+}
+
+.dangerButton {
+  background: #b3261e;
+  color: #fff;
+}
+
+.primaryButton:hover,
+.secondaryButton:hover,
+.dangerButton:hover {
+  opacity: .85;
+}
+
+.error,
+.loading {
+  padding: 12px 16px;
+  margin: 0 0 16px;
+  border-radius: var(--radius--card);
+  font-size: 14px;
+}
+
+.error {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.loading {
+  background: #fff;
+  color: var(--color-primary);
+  border: 1px solid var(--color-accent);
+}
+
+.thumbnail {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border: 1px solid var(--color-accent);
+  border-radius: 8px;
+}
+
+.noImage {
+  color: var(--color-primary);
+  opacity: .5;
+}
+
+.categoryCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.3;
+}
+
+.activeBadge,
+.inactiveBadge,
+.featuredBadge,
+.normalBadge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.activeBadge {
+  background: #e8f5e9;
+  color: #256029;
+}
+
+.inactiveBadge,
+.normalBadge {
+  background: #f2f2f2;
+  color: #666;
+}
+
+.featuredBadge {
+  background: #fff4d6;
+  color: #8a6100;
+}
+
+.dialogText {
+  margin: 0 0 24px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-primary);
+}
+
+.dialogActions,
+.formActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldFull {
+  grid-column: 1 / -1;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.input,
+.textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-accent);
+  border-radius: 8px;
+  background: var(--color-muted);
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: var(--color-secondary);
+  box-shadow: 0 0 0 3px rgba(242, 196, 106, .35);
+}
+
+.input[aria-invalid="true"],
+.textarea[aria-invalid="true"] {
+  border-color: #b3261e;
+}
+
+.categorySelect {
+  position: relative;
+}
+
+.selectTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-accent);
+  border-radius: 8px;
+  background: var(--color-muted);
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.selectTrigger:focus-visible {
+  outline: none;
+  border-color: var(--color-secondary);
+  box-shadow: 0 0 0 3px rgba(242, 196, 106, .35);
+}
+
+.selectTriggerInvalid {
+  border-color: #b3261e;
+}
+
+.selectPlaceholder {
+  opacity: .6;
+}
+
+.selectedCategory,
+.selectOption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.3;
+}
+
+.optionName {
+  font-size: 14px;
+}
+
+.parentHint {
+  font-size: 11px;
+  color: var(--color-primary);
+  opacity: .6;
+}
+
+.rootHint {
+  font-size: 11px;
+  color: var(--color-primary);
+  opacity: .45;
+}
+
+.selectMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 10010;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--color-accent);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .16);
+}
+
+.selectOption {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-primary);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.selectOption:hover,
+.selectOption:focus-visible {
+  background: var(--color-muted);
+  outline: none;
+}
+
+.selectOptionActive {
+  background: var(--color-secondary);
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--color-primary);
+}
+
+.checkboxRow input {
+  accent-color: var(--color-primary);
+}
+
+.fieldError,
+.formError {
+  margin: 0;
+  font-size: 12px;
+  color: #b3261e;
+}
+
+.formError {
+  font-size: 13px;
+}
+
+.imagePreview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--color-primary);
+}
+
+.imagePreview img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border: 1px solid var(--color-accent);
+  border-radius: 8px;
+}
+
+@media screen and (max-width: 600px) {
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .headerRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

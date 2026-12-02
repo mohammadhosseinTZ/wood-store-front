@@ -5,39 +5,12 @@ import HeroPage from "@/components/layout/Hero";
 import Articles from "@/features/index/Articles";
 import Banner from "@/features/index/Banner";
 import Cards from "@/features/index/Cards";
-import Categories from "@/components/shares/Categories";
+import FeaturedCategories from "@/features/index/FeaturedCategories";
 import Products from "@/components/shares/Products";
 import ListPrices from "@/features/index/ListPrices";
 
 export default function HomePage() {
 
-  const categories = [
-    {
-      title: "ام‌دی‌اف (MDF)",
-      desc: "خام و روکش‌دار هایگلاس و ملامینه",
-      link: "/product-category/هایگلاس",
-    },
-    {
-      title: "نئوپان",
-      desc: "خام و ملامینه در ضخامت‌های مختلف",
-      link: "/product-category/ملامینه",
-    },
-    {
-      title: "اچ‌دی‌اف (HDF)",
-      desc: "پشت‌کار و ضخامت نازک",
-      link: "/product-category/HDF",
-    },
-    {
-      title: "نوار لبه (PVC)",
-      desc: "نوار لبه هم‌رنگ و طرح‌دار",
-      link: "/product-category/PVC",
-    },
-    {
-      title: "یراق آلات",
-      desc: "لولا، ریل دستگیره و جک",
-      link: "/product-category/یراق آلات",
-    },
-  ];
   const products = [
     {
       id: 1,
@@ -86,7 +59,7 @@ export default function HomePage() {
         <Cards />
         <ListPrices />
       </div>
-      <Categories categories={categories} bgVisible={true} />
+      <FeaturedCategories bgVisible={true} />
       <div className="container" id="products">
         <Products products={products} />
       </div>

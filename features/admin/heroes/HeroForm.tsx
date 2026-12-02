@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import CrudModal from '@/components/admin/crud/CrudModal';
+import { isServerApiError } from '@/lib/api-error';
 import { AdminHeroApiError } from '@/services/admin/heroes';
 import type { HeroPayload } from '@/types/hero';
 import {
@@ -47,6 +48,8 @@ export default function HeroForm({ saving, onCancel, onSubmit }: Props) {
         description_part_two: values.description_part_two.trim(),
       });
     } catch (error) {
+      if (isServerApiError(error)) return;
+
       if (error instanceof AdminHeroApiError && error.fields) {
         let hasFieldError = false;
 

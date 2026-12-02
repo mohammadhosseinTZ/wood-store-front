@@ -5,6 +5,8 @@ import type { GridColDef } from '@mui/x-data-grid';
 import CrudActions from '@/components/admin/crud/CrudActions';
 import CrudModal from '@/components/admin/crud/CrudModal';
 import DynamicTable from '@/components/shares/table/DynamicTable';
+import { isServerApiError } from '@/lib/api-error';
+import { formatRowNumber, ROW_NUMBER_FIELD, withRowNumbers } from '@/lib/table';
 import {
   AdminAttributeApiError,
   createAttribute,
@@ -36,6 +38,7 @@ type ModalState =
 export default function AttributesManager() {
   const [rows, setRows] = useState<AdminAttribute[]>([]);
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(0);
   const [lastPage, setLastPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -50,9 +53,12 @@ export default function AttributesManager() {
     try {
       const response: AdminAttributesEnvelope = await getAttributes(page + 1);
       setRows(response.data.data);
+      setPageSize(response.data.per_page);
       setLastPage(response.data.last_page);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'خطا در بارگذاری ویژگی ها');
+      if (!isServerApiError(loadError)) {
+        setError(loadError instanceof Error ? loadError.message : 'خطا در بارگذاری ویژگی ها');
+      }
     } finally {
       setLoading(false);
     }
@@ -76,7 +82,10 @@ export default function AttributesManager() {
       setModal(null);
       await loadAttributes();
     } catch (saveError) {
-      if (!(saveError instanceof AdminAttributeApiError && saveError.fields)) {
+      if (
+        !isServerApiError(saveError) &&
+        !(saveError instanceof AdminAttributeApiError && saveError.fields)
+      ) {
         setError(saveError instanceof Error ? saveError.message : 'خطا در ذخیره ویژگی');
       }
       throw saveError;
@@ -96,14 +105,27 @@ export default function AttributesManager() {
       setNotice('ویژگی حذف شد.');
       await loadAttributes();
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : 'خطا در حذف ویژگی');
+      if (!isServerApiError(deleteError)) {
+        setError(deleteError instanceof Error ? deleteError.message : 'خطا در حذف ویژگی');
+      }
     } finally {
       setSaving(false);
     }
   };
 
+  const tableRows = useMemo(
+    () => withRowNumbers(rows, page, pageSize),
+    [rows, page, pageSize],
+  );
+
   const columns = useMemo<GridColDef[]>(() => [
-    { field: 'id', headerName: 'شناسه', width: 80 },
+    {
+      field: ROW_NUMBER_FIELD,
+      headerName: 'شناسه',
+      width: 80,
+      sortable: false,
+      renderCell: (params) => formatRowNumber(Number(params.value ?? 0)),
+    },
     { field: 'name', headerName: 'نام', flex: 1, minWidth: 160 },
     {
       field: 'slug',
@@ -166,7 +188,7 @@ export default function AttributesManager() {
       ) : (
         <DynamicTable
           columns={columns}
-          rows={rows}
+          rows={tableRows}
           paginateCount={lastPage}
           page={page}
           setPage={setPage as any}

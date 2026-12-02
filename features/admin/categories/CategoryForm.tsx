@@ -1,12 +1,22 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useMemo } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Controller, useForm, type Resolver } from 'react-hook-form';
+import { isServerApiError } from '@/lib/api-error';
 import { AdminApiError, getCategoryImageUrl } from '@/services/admin/categories';
 import type {
   AdminCategory,
   AdminCategoryPayload,
-  AdminValidationErrors,
 } from '@/types/admin/categories';
+import {
+  CATEGORY_FORM_FIELDS,
+  CATEGORY_IMAGE_ACCEPT,
+  createCategorySchema,
+  getSelectedImage,
+  type CategoryFormValues,
+  updateCategorySchema,
+} from './categorySchema';
 import styles from './styles.module.css';
 
 type Props = {
@@ -24,57 +34,89 @@ export default function CategoryForm({
   onCancel,
   onSubmit,
 }: Props) {
-  const [name, setName] = useState(category?.name ?? '');
-  const [slug, setSlug] = useState(category?.slug ?? '');
-  const [parentId, setParentId] = useState(
-    category?.parent_id ? String(category.parent_id) : '',
+  const isEditing = Boolean(category);
+  const parentOptions = useMemo(
+    () => categories.filter((item) => item.id !== category?.id),
+    [categories, category?.id],
   );
-  const [description, setDescription] = useState(category?.description ?? '');
-  const [image, setImage] = useState<File | null>(null);
-  const [isActive, setIsActive] = useState(category ? Boolean(category.is_active) : true);
-  const [sortOrder, setSortOrder] = useState(String(category?.sort_order ?? 0));
-  const [errors, setErrors] = useState<AdminValidationErrors>({});
-  const [formError, setFormError] = useState('');
+
+  const schema = useMemo(() => {
+    const context = {
+      allowedParentIds: parentOptions.map((item) => item.id),
+      takenSlugs: parentOptions.map((item) => item.slug),
+    };
+    return isEditing ? updateCategorySchema(context) : createCategorySchema(context);
+  }, [isEditing, parentOptions]);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    watch,
+    formState: { errors },
+  } = useForm<CategoryFormValues>({
+    resolver: zodResolver(schema) as Resolver<CategoryFormValues>,
+    defaultValues: {
+      name: category?.name ?? '',
+      slug: category?.slug ?? '',
+      parent_id: category?.parent_id ?? null,
+      description: category?.description ?? '',
+      image: null,
+      is_active: category ? Boolean(category.is_active) : true,
+      sort_order: category?.sort_order ?? 0,
+    },
+  });
 
   const currentImage = getCategoryImageUrl(category?.image);
-  const parentOptions = categories.filter((item) => item.id !== category?.id);
+  const hasNewImage = Boolean(getSelectedImage(watch('image')));
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setErrors({});
-    setFormError('');
-
+  const submit = handleSubmit(async (values) => {
     const payload: AdminCategoryPayload = {
-      name,
-      slug,
-      parent_id: parentId ? Number(parentId) : null,
-      description,
-      image,
-      is_active: isActive,
-      sort_order: Number(sortOrder) || 0,
+      name: values.name.trim(),
+      slug: values.slug.trim(),
+      parent_id: values.parent_id,
+      description: values.description?.trim() || null,
+      image: values.image,
+      is_active: values.is_active,
+      sort_order: values.sort_order ?? 0,
     };
 
     try {
       await onSubmit(payload);
     } catch (error) {
-      if (error instanceof AdminApiError && error.fields) {
-        setErrors(error.fields);
-      } else {
-        setFormError(error instanceof Error ? error.message : 'خطا در ذخیره دسته بندی');
-      }
-    }
-  };
+      if (isServerApiError(error)) return;
 
-  const errorOf = (field: string) => errors[field]?.[0];
+      if (error instanceof AdminApiError && error.fields) {
+        let hasFieldError = false;
+
+        CATEGORY_FORM_FIELDS.forEach((field) => {
+          const message = error.fields?.[field]?.[0];
+          if (message) {
+            hasFieldError = true;
+            setError(field, { type: 'server', message });
+          }
+        });
+
+        if (hasFieldError) return;
+      }
+
+      setError('root', {
+        message: error instanceof Error ? error.message : 'خطا در ذخیره دسته بندی',
+      });
+    }
+  });
 
   return (
     <div className={styles.overlay} role="dialog" aria-modal="true">
-      <form className={styles.formDialog} onSubmit={handleSubmit}>
+      <form className={styles.formDialog} onSubmit={submit} noValidate>
         <h2 className={styles.formTitle}>
           {category ? 'ویرایش دسته بندی' : 'دسته بندی جدید'}
         </h2>
 
-        {formError && <p className={styles.formError} role="alert">{formError}</p>}
+        {errors.root?.message && (
+          <p className={styles.formError} role="alert">{errors.root.message}</p>
+        )}
 
         <div className={styles.formGrid}>
           <div className={styles.field}>
@@ -82,11 +124,12 @@ export default function CategoryForm({
             <input
               className={styles.input}
               id="category-name"
-              required
-              value={name}
-              onChange={(event) => setName(event.target.value)}
+              aria-invalid={Boolean(errors.name)}
+              {...register('name')}
             />
-            {errorOf('name') && <span className={styles.fieldError}>{errorOf('name')}</span>}
+            {errors.name?.message && (
+              <span className={styles.fieldError}>{errors.name.message}</span>
+            )}
           </div>
 
           <div className={styles.field}>
@@ -95,27 +138,40 @@ export default function CategoryForm({
               className={styles.input}
               id="category-slug"
               dir="ltr"
-              required
-              value={slug}
-              onChange={(event) => setSlug(event.target.value)}
+              aria-invalid={Boolean(errors.slug)}
+              {...register('slug')}
             />
-            {errorOf('slug') && <span className={styles.fieldError}>{errorOf('slug')}</span>}
+            {errors.slug?.message && (
+              <span className={styles.fieldError}>{errors.slug.message}</span>
+            )}
           </div>
 
           <div className={styles.field}>
             <label className={styles.label} htmlFor="category-parent">دسته والد</label>
-            <select
-              className={styles.select}
-              id="category-parent"
-              value={parentId}
-              onChange={(event) => setParentId(event.target.value)}
-            >
-              <option value="">بدون والد</option>
-              {parentOptions.map((item) => (
-                <option key={item.id} value={item.id}>{item.name}</option>
-              ))}
-            </select>
-            {errorOf('parent_id') && <span className={styles.fieldError}>{errorOf('parent_id')}</span>}
+            <Controller
+              control={control}
+              name="parent_id"
+              render={({ field }) => (
+                <select
+                  className={styles.select}
+                  id="category-parent"
+                  value={field.value ?? ''}
+                  onChange={(event) =>
+                    field.onChange(event.target.value === '' ? null : Number(event.target.value))
+                  }
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                >
+                  <option value="">بدون والد</option>
+                  {parentOptions.map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              )}
+            />
+            {errors.parent_id?.message && (
+              <span className={styles.fieldError}>{errors.parent_id.message}</span>
+            )}
           </div>
 
           <div className={styles.field}>
@@ -124,10 +180,12 @@ export default function CategoryForm({
               className={styles.input}
               id="category-sort"
               type="number"
-              value={sortOrder}
-              onChange={(event) => setSortOrder(event.target.value)}
+              aria-invalid={Boolean(errors.sort_order)}
+              {...register('sort_order')}
             />
-            {errorOf('sort_order') && <span className={styles.fieldError}>{errorOf('sort_order')}</span>}
+            {errors.sort_order?.message && (
+              <span className={styles.fieldError}>{errors.sort_order.message}</span>
+            )}
           </div>
 
           <div className={`${styles.field} ${styles.fieldFull}`}>
@@ -135,23 +193,30 @@ export default function CategoryForm({
             <textarea
               className={styles.textarea}
               id="category-description"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
+              aria-invalid={Boolean(errors.description)}
+              {...register('description')}
             />
-            {errorOf('description') && <span className={styles.fieldError}>{errorOf('description')}</span>}
+            {errors.description?.message && (
+              <span className={styles.fieldError}>{errors.description.message}</span>
+            )}
           </div>
 
           <div className={`${styles.field} ${styles.fieldFull}`}>
-            <label className={styles.label} htmlFor="category-image">تصویر (jpg, jpeg, png, webp)</label>
+            <label className={styles.label} htmlFor="category-image">
+              {isEditing ? 'تصویر (jpg, jpeg, png, webp)' : 'تصویر * (jpg, jpeg, png, webp)'}
+            </label>
             <input
               className={styles.input}
               id="category-image"
               type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(event) => setImage(event.target.files?.[0] ?? null)}
+              accept={CATEGORY_IMAGE_ACCEPT}
+              aria-invalid={Boolean(errors.image)}
+              {...register('image')}
             />
-            {errorOf('image') && <span className={styles.fieldError}>{errorOf('image')}</span>}
-            {currentImage && !image && (
+            {errors.image?.message && (
+              <span className={styles.fieldError}>{errors.image.message}</span>
+            )}
+            {currentImage && !hasNewImage && (
               <div className={styles.imagePreview}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={currentImage} alt="تصویر فعلی دسته بندی" />
@@ -161,11 +226,7 @@ export default function CategoryForm({
           </div>
 
           <label className={`${styles.checkboxRow} ${styles.fieldFull}`}>
-            <input
-              type="checkbox"
-              checked={isActive}
-              onChange={(event) => setIsActive(event.target.checked)}
-            />
+            <input type="checkbox" {...register('is_active')} />
             فعال باشد
           </label>
         </div>

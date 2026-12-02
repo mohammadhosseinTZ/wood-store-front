@@ -62,7 +62,8 @@
     justify-content: space-between;
     margin-bottom: 15px;
 }
-.titleWrapper>span{
+.titleWrapper>h2{
+    margin: 0;
     font-size: 24px;
     color: var(--color-primary);
     font-weight: bold;
@@ -80,7 +81,7 @@
     color: var(--color-primary);
 }
 @media screen and (max-width:1400px) {
-    .titleWrapper>span{
+    .titleWrapper>h2{
         font-size: 20px;
     }
 }
