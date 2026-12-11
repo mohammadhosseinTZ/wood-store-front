@@ -22,6 +22,12 @@ export type AdminPriceTypesEnvelope = {
   };
 };
 
+export type AdminPriceTypeListEnvelope = {
+  status: number;
+  message: string | null;
+  data: AdminPriceType[];
+};
+
 export type AdminPriceTypeMutationEnvelope = {
   status: number | string;
   message: string | null;

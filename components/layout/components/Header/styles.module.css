@@ -56,6 +56,10 @@
     align-items: center;
     gap: 20px;
   }
+  .itemPlaceholder{
+    min-height: 168px;
+    height: 1px;
+  }
 
   .seeMore a{
     color: #000 !important;
@@ -177,6 +181,9 @@
    .items{
     flex-direction: column;
  } 
+ .itemPlaceholder{
+  display: none;
+ }
  .banner{
   display: none;
  }

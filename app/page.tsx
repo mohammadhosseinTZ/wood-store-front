@@ -8,6 +8,7 @@ import Cards from "@/features/index/Cards";
 import FeaturedCategories from "@/features/index/FeaturedCategories";
 import Products from "@/components/shares/Products";
 import ListPrices from "@/features/index/ListPrices";
+import ProductsPage from "@/features/index/Products";
 
 export default function HomePage() {
 
@@ -61,7 +62,7 @@ export default function HomePage() {
       </div>
       <FeaturedCategories bgVisible={true} />
       <div className="container" id="products">
-        <Products products={products} />
+        <ProductsPage />
       </div>
       <Banner />
       <div className="container" id="articles">

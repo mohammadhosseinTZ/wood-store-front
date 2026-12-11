@@ -29,14 +29,16 @@ const getRowClassName = (params: any) => {
 function DynamicTable<T extends { id: number | string }>({
   columns,
   rows,
-  paginateCount,
-  page,
+  paginateCount = 1,
+  page = 0,
   setPage,
+  hidePagination = false,
+  autoHeight = false,
 
 
 }: TTableProps<T>) {
 
-  const [stateAfterFilter, setStateAfterFilter] = React.useState(rows);
+  const stateAfterFilter = rows;
   const [sortModel, setSortModel] = React.useState<GridSortModel>([]);
 
 
@@ -142,7 +144,7 @@ function DynamicTable<T extends { id: number | string }>({
                 hideFooter
                 disableRowSelectionOnClick
                 getRowHeight={(params) =>
-                  params.model.isDetailRow ? "auto" : 52
+                  autoHeight || params.model.isDetailRow ? "auto" : 52
                 }
 
                 sx={{
@@ -195,7 +197,9 @@ function DynamicTable<T extends { id: number | string }>({
             </TableContainer>
 
             {/* --- Pagination --- */}
-            <TablePagination page={page} paginateCount={paginateCount} rowsPerPage={rowsPerPage} setPage={setPage} stateAfterFilter={stateAfterFilter} />
+            {!hidePagination && setPage && (
+              <TablePagination page={page} paginateCount={paginateCount} rowsPerPage={rowsPerPage} setPage={setPage} stateAfterFilter={stateAfterFilter} />
+            )}
 
           </Paper>
           :

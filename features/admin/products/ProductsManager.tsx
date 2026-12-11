@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState, type SetStateAction } from 'react';
 import type { GridColDef } from '@mui/x-data-grid';
 import CrudActions from '@/components/admin/crud/CrudActions';
@@ -26,6 +27,8 @@ import type {
   AdminProductsEnvelope,
 } from '@/types/admin/products';
 import ProductForm from './ProductForm';
+import ProductAttributesModal from './ProductAttributesModal';
+import ProductPricesModal from './ProductPricesModal';
 import styles from './styles.module.css';
 
 type ModalState =
@@ -48,6 +51,10 @@ export default function ProductsManager() {
   const [reloadToken, setReloadToken] = useState(0);
   const [error, setError] = useState('');
   const [modal, setModal] = useState<ModalState>(null);
+  const [pricingProduct, setPricingProduct] = useState<AdminProduct | null>(null);
+  const [attributesProduct, setAttributesProduct] = useState<AdminProduct | null>(
+    null,
+  );
   const [deleting, setDeleting] = useState<AdminProduct | null>(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -253,6 +260,77 @@ export default function ProductsManager() {
       ),
     },
     {
+      field: 'prices',
+      headerName: 'قیمت',
+      width: 110,
+      sortable: false,
+      filterable: false,
+      renderCell: (params) => {
+        const product = params.row as AdminProduct;
+        return (
+          <button
+            type="button"
+            className={styles.priceButton}
+            title="تعیین قیمت"
+            aria-label="تعیین قیمت"
+            onClick={() => setPricingProduct(product)}
+          >
+            <span className="material-symbols-rounded" aria-hidden="true">
+              payments
+            </span>
+            قیمت
+          </button>
+        );
+      },
+    },
+    {
+      field: 'attributes',
+      headerName: 'ویژگی‌ها',
+      width: 120,
+      sortable: false,
+      filterable: false,
+      renderCell: (params) => {
+        const product = params.row as AdminProduct;
+        return (
+          <button
+            type="button"
+            className={styles.attributeButton}
+            title="ویژگی‌های محصول"
+            aria-label="ویژگی‌های محصول"
+            onClick={() => setAttributesProduct(product)}
+          >
+            <span className="material-symbols-rounded" aria-hidden="true">
+              tune
+            </span>
+            ویژگی‌ها
+          </button>
+        );
+      },
+    },
+    {
+      field: 'images',
+      headerName: 'تصاویر',
+      width: 110,
+      sortable: false,
+      filterable: false,
+      renderCell: (params) => {
+        const product = params.row as AdminProduct;
+        return (
+          <Link
+            className={styles.imageButton}
+            href={`/admin/products/${product.id}/images`}
+            title="تصاویر محصول"
+            aria-label="تصاویر محصول"
+          >
+            <span className="material-symbols-rounded" aria-hidden="true">
+              photo_library
+            </span>
+            تصاویر
+          </Link>
+        );
+      },
+    },
+    {
       field: 'actions',
       headerName: 'عملیات',
       width: 130,
@@ -309,6 +387,20 @@ export default function ProductsManager() {
           saving={saving}
           onCancel={() => setModal(null)}
           onSubmit={handleSubmit}
+        />
+      )}
+
+      {pricingProduct && (
+        <ProductPricesModal
+          product={pricingProduct}
+          onClose={() => setPricingProduct(null)}
+        />
+      )}
+
+      {attributesProduct && (
+        <ProductAttributesModal
+          product={attributesProduct}
+          onClose={() => setAttributesProduct(null)}
         />
       )}
 

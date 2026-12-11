@@ -29,6 +29,16 @@ export type AdminAttributeOptionPayload = {
   value: string;
 };
 
+export type AdminAttributeWithOptions = AdminAttribute & {
+  options: AdminAttributeOption[];
+};
+
+export type AdminAttributesListEnvelope = {
+  status: number;
+  message: string | null;
+  data: AdminAttributeWithOptions[];
+};
+
 export type AdminAttributesEnvelope = {
   status: number;
   message: string | null;
@@ -44,13 +54,7 @@ export type AdminAttributesEnvelope = {
 export type AdminAttributeOptionsEnvelope = {
   status: number;
   message: string | null;
-  data: {
-    current_page: number;
-    data: AdminAttributeOption[];
-    last_page: number;
-    per_page: number;
-    total: number;
-  };
+  data: AdminAttributeOption[];
 };
 
 export type AdminAttributeMutationEnvelope = {

@@ -14,7 +14,9 @@ import type {
   AdminAttributeOptionsEnvelope,
   AdminAttributePayload,
   AdminAttributesEnvelope,
+  AdminAttributesListEnvelope,
   AdminAttributeValidationErrors,
+  AdminAttributeWithOptions,
 } from '@/types/admin/attributes';
 
 const ATTRIBUTES_ENDPOINT = `${API_BASE_URL}/attributes`;
@@ -84,6 +86,15 @@ export async function getAllAttributes(): Promise<AdminAttribute[]> {
   return [firstPage, ...remainingPages].flatMap((result) => result.data.data);
 }
 
+/** لیست کامل ویژگی‌ها همراه با گزینه‌های هر ویژگی (بدون صفحه‌بندی). */
+export async function getAttributesList(): Promise<AdminAttributeWithOptions[]> {
+  const response = await fetch(`${ATTRIBUTES_ENDPOINT}/list`, {
+    cache: 'no-store',
+  });
+  const body = await parseResponse<AdminAttributesListEnvelope>(response);
+  return body.data;
+}
+
 export async function createAttribute(
   payload: AdminAttributePayload,
 ): Promise<AdminAttributeMutationEnvelope> {
@@ -117,10 +128,9 @@ export async function deleteAttribute(id: number): Promise<AdminAttributeMutatio
 
 export async function getAttributeOptions(
   attributeId: number,
-  page = 1,
 ): Promise<AdminAttributeOptionsEnvelope> {
   const response = await fetch(
-    `${ATTRIBUTES_ENDPOINT}/${attributeId}/options?page=${page}`,
+    `${ATTRIBUTES_ENDPOINT}/${attributeId}/options`,
     { cache: 'no-store' },
   );
   return parseResponse<AdminAttributeOptionsEnvelope>(response);

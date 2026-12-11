@@ -1,311 +1,306 @@
-
 "use client";
 
-import { useMemo, useState } from "react";
-import styles from "./styles.module.css"
+import { useEffect, useMemo, useState } from "react";
+import styles from "./styles.module.css";
 
 import {
     Box,
-    Tabs,
-    Tab,
-    Typography,
-    Chip,
     Breadcrumbs,
+    Chip,
+    Tab,
+    Tabs,
+    Typography,
 } from "@mui/material";
 
 import DynamicTable from "@/components/shares/table/DynamicTable";
 import TitleWrapper from "@/components/shares/TitleWrapper";
 import { formatRowNumber, ROW_NUMBER_FIELD, withRowNumbers } from "@/lib/table";
-import KeyboardArrowLeftIcon from "@mui/icons-material/KeyboardArrowLeft";
-import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
+import { isServerApiError } from "@/lib/api-error";
+import { getFeaturedCategories } from "@/services/categories";
+import { getProductsByCategoryId } from "@/services/products";
+import type { FeaturedCategory } from "@/types/categories";
+import type {
+    CategoryProduct,
+    CategoryProductsMeta,
+    CategoryWithProducts,
+    ProductsByCategoryEnvelope,
+} from "@/types/products";
 import Link from "next/link";
-import type { GridRenderCellParams } from "@mui/x-data-grid";
-
-type Product = {
-    id: number;
-    name: string;
-    size: string;
-    thickness: string;
-    sheetPrice: number;
-    khavaranPalletPrice: number | null;
-    factoryPalletPrice: number | null;
-};
-
-type Category = {
-    id: number;
-    title: string;
-    children?: Category[];
-    products?: Product[];
-};
-
-// Mock Data
-const categories: Category[] = [
-    {
-        id: 1,
-        title: "هایگلاس",
-        children: [
-            {
-                id: 11,
-                title: "پانوتک",
-                products: [
-                    {
-                        id: 1,
-                        name: "گروه A پانوتک",
-                        size: "122 × 280",
-                        thickness: "16 میل",
-                        sheetPrice: 15500000,
-                        khavaranPalletPrice: 14850000,
-                        factoryPalletPrice: null,
-                    },
-                    {
-                        id: 2,
-                        name: "گروه B پانوتک",
-                        size: "122 × 280",
-                        thickness: "16 میل",
-                        sheetPrice: 16300000,
-                        khavaranPalletPrice: 15650000,
-                        factoryPalletPrice: null,
-                    },
-                ],
-            },
-            {
-                id: 12,
-                title: "ایزوفام",
-                products: [
-                    {
-                        id: 3,
-                        name: "سفید براق",
-                        size: "122 × 280",
-                        thickness: "16 میل",
-                        sheetPrice: 14500000,
-                        khavaranPalletPrice: 14000000,
-                        factoryPalletPrice: null,
-                    },
-                ],
-            },
-            {
-                id: 13,
-                title: "AGT",
-                products: [],
-            },
-            {
-                id: 14,
-                title: "پاک چوب",
-                products: [],
-            },
-        ],
-    },
-    {
-        id: 2,
-        title: "MDF",
-        children: [
-            {
-                id: 21,
-                title: "ام دی اف خام",
-                products: [
-                    {
-                        id: 4,
-                        name: "MDF خام",
-                        size: "183 × 366",
-                        thickness: "16 میل",
-                        sheetPrice: 8200000,
-                        khavaranPalletPrice: 7900000,
-                        factoryPalletPrice: null,
-                    },
-                ],
-            },
-            {
-                id: 22,
-                title: "ام دی اف سفید",
-                products: [],
-            },
-            {
-                id: 23,
-                title: "ام دی اف ملامینه",
-                products: [],
-            },
-        ],
-    },
-    {
-        id: 3,
-        title: "نئوپان",
-        children: [
-            {
-                id: 31,
-                title: "نئوپان خام",
-                products: [],
-            },
-            {
-                id: 32,
-                title: "نئوپان ملامینه",
-                products: [],
-            },
-        ],
-    },
-    {
-        id: 4,
-        title: "صفحه کابینت",
-        products: [
-            {
-                id: 5,
-                name: "صفحه کابینت 60 سانتی",
-                size: "60 × 410",
-                thickness: "32 میل",
-                sheetPrice: 4500000,
-                khavaranPalletPrice: null,
-                factoryPalletPrice: null,
-            },
-        ],
-    },
-    {
-        id: 5,
-        title: "PVC",
-        products: [],
-    },
-];
+import type { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
 
 const formatPrice = (price: number | null) => {
-    if (price === null) return "-";
+    if (price === null || !Number.isFinite(price)) return "-";
 
     return new Intl.NumberFormat("fa-IR").format(price) + " تومان";
 };
 
+const getProductPrice = (product: CategoryProduct, title: string) => {
+    const amount = product.prices?.find((price) => price.title === title)?.amount;
+
+    if (amount === null || amount === undefined) return null;
+
+    const value = Number(amount);
+    return Number.isFinite(value) ? value : null;
+};
+
+const getAttributeText = (product: CategoryProduct) => {
+    const values = (product.attributes ?? [])
+        .map((attribute) => attribute.value?.trim())
+        .filter((value): value is string => Boolean(value));
+
+    return values.join(" ");
+};
+
+function normalizeCategoryProductsResponse(response: ProductsByCategoryEnvelope) {
+    const payload = response.data;
+
+    if (Array.isArray(payload)) {
+        const category = (payload[0] as CategoryWithProducts | undefined) ?? null;
+        const meta = category?.meta;
+
+        return {
+            categoryName: category?.name ?? null,
+            products: category?.products ?? [],
+            meta: {
+                per_page: meta?.per_page ?? 0,
+                last_page: meta?.last_page ?? 1,
+                total: meta?.total ?? category?.products?.length ?? 0,
+            } satisfies CategoryProductsMeta,
+        };
+    }
+
+    return {
+        categoryName: null,
+        products: payload?.data ?? [],
+        meta: {
+            per_page: payload?.meta?.per_page ?? 0,
+            last_page: payload?.meta?.last_page ?? 1,
+            total: payload?.meta?.total ?? payload?.data?.length ?? 0,
+        } satisfies CategoryProductsMeta,
+    };
+}
+
 export default function ListPrices() {
-    const [selectedCategory, setSelectedCategory] = useState<number>(1);
-    const [selectedSubCategory, setSelectedSubCategory] = useState<number>(11);
+    const [categories, setCategories] = useState<FeaturedCategory[]>([]);
+    const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+    const [selectedCategoryName, setSelectedCategoryName] = useState<string | null>(null);
+    const [products, setProducts] = useState<CategoryProduct[]>([]);
     const [page, setPage] = useState(0);
+    const [pageSize, setPageSize] = useState(0);
+    const [lastPage, setLastPage] = useState(1);
+    const [total, setTotal] = useState(0);
+    const [loadingCategories, setLoadingCategories] = useState(true);
+    const [loadingProducts, setLoadingProducts] = useState(true);
+    const [error, setError] = useState("");
 
-    // Selected main category
+    useEffect(() => {
+        let cancelled = false;
+
+        getFeaturedCategories()
+            .then((loadedCategories) => {
+                if (cancelled) return;
+
+                const rootCategories = loadedCategories.filter(
+                    (category) => category.parent_id == null,
+                );
+
+                setCategories(rootCategories);
+                setSelectedCategoryId((current) => {
+                    const nextId =
+                        current != null &&
+                        rootCategories.some((category) => category.id === current)
+                            ? current
+                            : rootCategories[0]?.id ?? null;
+                    const nextCategory = rootCategories.find((category) => category.id === nextId);
+                    setSelectedCategoryName(nextCategory?.name ?? null);
+                    return nextId;
+                });
+                if (rootCategories.length === 0) {
+                    setLoadingProducts(false);
+                }
+                setError("");
+            })
+            .catch((loadError: unknown) => {
+                if (cancelled || isServerApiError(loadError)) return;
+                setError(
+                    loadError instanceof Error
+                        ? loadError.message
+                        : "خطا در بارگذاری دسته بندی ها",
+                );
+            })
+            .finally(() => {
+                if (!cancelled) setLoadingCategories(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    useEffect(() => {
+        if (selectedCategoryId == null) return;
+
+        let cancelled = false;
+
+        getProductsByCategoryId(selectedCategoryId, page + 1)
+            .then((response) => {
+                if (cancelled) return;
+
+                setProducts(response.data?.data ?? []);
+                setPageSize(response.data?.meta?.per_page ?? 0);
+                setLastPage(response.data?.meta?.last_page ?? 1);
+                setTotal(response.data?.meta?.total ?? 0);
+                setError("");
+            })
+            .catch((loadError: unknown) => {
+                if (cancelled || isServerApiError(loadError)) return;
+                setError(
+                    loadError instanceof Error
+                        ? loadError.message
+                        : "خطا در بارگذاری محصولات",
+                );
+            })
+            .finally(() => {
+                if (!cancelled) setLoadingProducts(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [selectedCategoryId, page]);
+
     const activeCategory = useMemo(
-        () => categories.find((item) => item.id === selectedCategory),
-        [selectedCategory]
+        () => categories.find((category) => category.id === selectedCategoryId) ?? null,
+        [categories, selectedCategoryId],
     );
 
-    // Selected subcategory
-    const activeSubCategory = useMemo(
-        () =>
-            activeCategory?.children?.find(
-                (item) => item.id === selectedSubCategory
-            ),
-        [activeCategory, selectedSubCategory]
-    );
+    const priceTitles = useMemo(() => {
+        const titles: string[] = [];
+        const seen = new Set<string>();
 
-    // Products of selected category
-    const products = useMemo(() => {
-        if (activeCategory?.children?.length) {
-            return activeSubCategory?.products ?? [];
+        for (const product of products) {
+            for (const price of product.prices ?? []) {
+                if (!price.title || seen.has(price.title)) continue;
+                seen.add(price.title);
+                titles.push(price.title);
+            }
         }
 
-        return activeCategory?.products ?? [];
-    }, [activeCategory, activeSubCategory]);
+        return titles;
+    }, [products]);
 
-    // Table columns
-    const columns = [
-        {
-            field: ROW_NUMBER_FIELD,
-            headerName: "ردیف",
-            width: 80,
-            sortable: false,
-            align: "center",
-            headerAlign: "center",
-            renderCell: (params: GridRenderCellParams) => formatRowNumber(Number(params.value ?? 0)),
-        },
-        {
-            field: "name",
-            headerName: "نام محصول",
-            flex: 1.5,
-            sortable: true,
-            align: "center",
-            headerAlign: "center",
-        },
-        {
-            field: "size",
-            headerName: "ابعاد",
-            flex: 1,
-            align: "center",
-            headerAlign: "center",
-        },
-        {
-            field: "thickness",
-            headerName: "ضخامت",
-            flex: 0.8,
-            align: "center",
-            headerAlign: "center",
-        },
-        {
-            field: "sheetPrice",
-            headerName: "قیمت هر ورق",
+    const columns = useMemo<GridColDef[]>(() => {
+        const priceColumns: GridColDef[] = priceTitles.map((title) => ({
+            field: `price_${title}`,
+            headerName: title,
             flex: 1.2,
             align: "center",
             headerAlign: "center",
-            renderCell: (params: any) => formatPrice(params.value),
-        },
-        {
-            field: "khavaranPalletPrice",
-            headerName: "قیمت پالتی خاوران",
-            flex: 1.2,
-            align: "center",
-            headerAlign: "center",
-            renderCell: (params: any) => formatPrice(params.value),
-        },
-        {
-            field: "factoryPalletPrice",
-            headerName: "قیمت پالتی کارخانه",
-            flex: 1.2,
-            align: "center",
-            headerAlign: "center",
-            renderCell: (params: any) => formatPrice(params.value),
-        },
-        {
-            field: "link",
-            headerName: "عملیات",
-            flex: 1.2,
-            align: "center",
-            headerAlign: "center",
-            renderCell: () => <Link href="/product/11" className={styles.linkDetails}>مشاهده جزئیات</Link>,
-        },
-    ];
+            renderCell: (params: GridRenderCellParams<CategoryProduct>) =>
+                formatPrice(getProductPrice(params.row, title)),
+        }));
 
-    // Change main category
-    const handleCategoryChange = (
-        _: React.SyntheticEvent,
-        newValue: number
-    ) => {
-        const category = categories.find((item) => item.id === newValue);
+        return [
+            {
+                field: ROW_NUMBER_FIELD,
+                headerName: "ردیف",
+                width: 80,
+                sortable: false,
+                align: "center",
+                headerAlign: "center",
+                renderCell: (params: GridRenderCellParams) =>
+                    formatRowNumber(Number(params.value ?? 0)),
+            },
+            {
+                field: "name",
+                headerName: "نام محصول",
+                flex: 1.8,
+                sortable: true,
+                align: "center",
+                headerAlign: "center",
+                renderCell: (params: GridRenderCellParams<CategoryProduct>) => {
+                    const attributeText = getAttributeText(params.row);
 
-        setSelectedCategory(newValue);
+                    return (
+                        <Box
+                            sx={{
+                                display: "flex",
+                                flexDirection: "column",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: "4px",
+                                width: "100%",
+                                lineHeight: 1.8,
+                                py: "8px",
+                                whiteSpace: "normal",
+                            }}
+                        >
+                            <Typography component="span" sx={{ fontWeight: 700, fontSize: "14px" }}>
+                                {params.row.name}
+                            </Typography>
+                            {attributeText && (
+                                <Typography
+                                    component="span"
+                                    sx={{ fontSize: "12px", color: "text.secondary" }}
+                                >
+                                    {attributeText}
+                                </Typography>
+                            )}
+                        </Box>
+                    );
+                },
+            },
+            ...priceColumns,
+            {
+                field: "link",
+                headerName: "عملیات",
+                flex: 1.2,
+                align: "center",
+                headerAlign: "center",
+                renderCell: (params: GridRenderCellParams<CategoryProduct>) => (
+                    <Link
+                        href={`/product/${params.row.slug || params.row.id}`}
+                        className={styles.linkDetails}
+                    >
+                        مشاهده جزئیات
+                    </Link>
+                ),
+            },
+        ];
+    }, [priceTitles]);
 
-        // Select first subcategory automatically
-        setSelectedSubCategory(category?.children?.[0]?.id ?? 0);
-
+    const handleCategoryChange = (_: React.SyntheticEvent, newValue: number) => {
+        setLoadingProducts(true);
+        setSelectedCategoryId(newValue);
         setPage(0);
     };
 
-    // Change subcategory
-    const handleSubCategoryChange = (
-        _: React.SyntheticEvent,
-        newValue: number
-    ) => {
-        setSelectedSubCategory(newValue);
-        setPage(0);
+    const handlePageChange = (value: React.SetStateAction<number | string>) => {
+        const next = typeof value === "function" ? value(page) : value;
+        setLoadingProducts(true);
+        setPage(Number(next));
     };
+
+    const tableRows = useMemo(
+        () => withRowNumbers(products, page, pageSize),
+        [products, page, pageSize],
+    );
 
     return (
         <Box className="tagsContainer">
-
             <TitleWrapper title="لیست قیمت امروز" link="/" />
 
             <Box sx={{ mt: 3 }}>
-
-
-                <Box sx={{
-                    background: "#fff",
-                    padding: "15px ",
-                    borderRadius: "var(--radius--card)",
-                    boxShadow: "0 8px 32px #0000001a"
-                }}>
+                <Box
+                    sx={{
+                        background: "#fff",
+                        padding: "15px ",
+                        borderRadius: "var(--radius--card)",
+                        boxShadow: "0 8px 32px #0000001a",
+                    }}
+                >
                     <Tabs
-                        value={selectedCategory}
+                        value={selectedCategoryId ?? false}
                         onChange={handleCategoryChange}
                         variant="scrollable"
                         scrollButtons="auto"
@@ -319,141 +314,84 @@ export default function ListPrices() {
                             },
                             "& .MuiTabScrollButton-root svg": {
                                 transform: "rotate(180deg)",
-                            }
+                            },
                         }}
                     >
                         {categories.map((category) => (
                             <Tab
                                 key={category.id}
-                                label={category.title}
+                                label={category.name}
                                 value={category.id}
                             />
                         ))}
                     </Tabs>
-
-                    {/* Sub Categories */}
-                    {activeCategory?.children &&
-                        activeCategory.children.length > 0 && (
-                            <Box
-                                sx={{
-                                    mt: 2,
-                                    borderRadius: "var(--radius--card)",
-                                    "& .MuiTabScrollButton-root svg": {
-                                        transform: "rotate(180deg)",
-                                    }
-                                }}
-                            >
-                                <Typography
-                                    sx={{
-                                        fontSize: {
-                                            lg: "20px",
-                                            xs: "14px"
-                                        },
-                                        padding: "5px 10px",
-                                        marginBottom: "10px"
-                                    }}
-                                >
-                                    انتخاب برند / زیر دسته‌بندی
-                                </Typography>
-
-                                <Tabs
-                                    value={selectedSubCategory}
-                                    onChange={handleSubCategoryChange}
-                                    variant="scrollable"
-                                    scrollButtons="auto"
-                                    allowScrollButtonsMobile
-                                    sx={{
-                                        minHeight: 40,
-                                        "& .MuiTab-root": {
-                                            minHeight: 40,
-                                            minWidth: 90,
-                                            fontSize: 13,
-                                            fontWeight: 500,
-                                        },
-                                    }}
-                                >
-                                    {activeCategory.children.map((sub) => (
-                                        <Tab
-                                            key={sub.id}
-                                            label={sub.title}
-                                            value={sub.id}
-                                        />
-                                    ))}
-                                </Tabs>
-                            </Box>
-                        )}
                 </Box>
 
-                {/* Products Header */}
+                {error && (
+                    <Typography color="error" sx={{ mt: 2 }}>
+                        {error}
+                    </Typography>
+                )}
+
                 <Box
                     sx={{
-                        display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 2, mt: 4, mb: 2
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        flexWrap: "wrap",
+                        gap: 2,
+                        mt: 4,
+                        mb: 2,
                     }}
-
                 >
                     <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 5 }}>
-
-
-                        <Breadcrumbs
-                            separator="/"
-
-                        >
-                            <Typography sx={{
-                                fontSize: {
-                                    lg: "20px",
-                                    xs: "14px"
-                                }
-                            }}>
-                                {activeCategory?.title}
+                        <Breadcrumbs separator="/">
+                            <Typography
+                                sx={{
+                                    fontSize: {
+                                        lg: "20px",
+                                        xs: "14px",
+                                    },
+                                }}
+                            >
+                                {activeCategory?.name ?? "دسته بندی"}
                             </Typography>
-
-                            {activeSubCategory && (
-                                <Typography
-                                    sx={{
-                                        fontSize: {
-                                            lg: "20px",
-                                            xs: "14px"
-                                        }
-                                    }}
-                                >
-                                    {activeSubCategory.title}
-                                </Typography>
-                            )}
                         </Breadcrumbs>
 
-
                         <Chip
-                            label={`${products.length.toLocaleString("fa-IR")} محصول`}
+                            label={`${total.toLocaleString("fa-IR")} محصول`}
                             color="primary"
                             variant="filled"
                             sx={{
                                 fontFamily: '"YekanBakh", Tahoma, Arial, sans-serif',
                                 fontSize: {
                                     lg: "20px",
-                                    xs: "14px"
-                                }
+                                    xs: "14px",
+                                },
                             }}
                         />
-
                     </Box>
-
                 </Box>
 
-                {/* Products Table */}
-                {products.length > 0 ? (
-
-                    <Box sx={{
-                        background: "#fff",
-                        borderRadius: "var(--radius--card)",
-                        boxShadow: "0 8px 32px #0000001a"
-
-                    }}>
+                {loadingCategories || loadingProducts ? (
+                    <Typography sx={{ py: 7, textAlign: "center" }}>
+                        در حال بارگذاری...
+                    </Typography>
+                ) : products.length > 0 ? (
+                    <Box
+                        sx={{
+                            background: "#fff",
+                            borderRadius: "var(--radius--card)",
+                            boxShadow: "0 8px 32px #0000001a",
+                        }}
+                    >
                         <DynamicTable
                             columns={columns}
-                            rows={withRowNumbers(products)}
-                            paginateCount={Math.ceil(products.length / 10)}
+                            rows={tableRows}
+                            paginateCount={lastPage}
                             page={page}
-                            setPage={setPage as any}
+                            setPage={handlePageChange}
+                            autoHeight
                         />
                     </Box>
                 ) : (
@@ -468,20 +406,16 @@ export default function ListPrices() {
                             borderRadius: 2,
                         }}
                     >
-                        <Typography >
-                            محصولی برای این دسته‌بندی ثبت نشده است.
+                        <Typography>
+                            محصولی برای این دسته بندی ثبت نشده است.
                         </Typography>
 
-                        <Typography
-                            variant="body2"
-                            color="text.secondary"
-                        >
-                            به‌زودی قیمت محصولات این بخش اضافه خواهد شد.
+                        <Typography variant="body2" color="text.secondary">
+                            به زودی قیمت محصولات این بخش اضافه خواهد شد.
                         </Typography>
                     </Box>
                 )}
-
             </Box>
-        </Box >
+        </Box>
     );
 }

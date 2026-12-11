@@ -18,19 +18,15 @@ import "swiper/css";
 
 import styles from "./styles.module.css";
 import { Navigation } from "swiper/modules";
+import { TProduct } from "@/types/products";
 
 
 
 export default function Products({ title = "محصولات", products }: {
-    title?: string, products: {
-        id: number,
-        image: string,
-        title: string,
-        desc: string,
-        path: string
-    }[]
+    title?: string, products: TProduct[]
 }) {
     const [swiper, setSwiper] = useState<SwiperType | null>(null);
+
 
     return (
 
@@ -66,10 +62,7 @@ export default function Products({ title = "محصولات", products }: {
                 {products.map((product) => (
                     <SwiperSlide key={product.id}>
                         <Product
-                            image={product.image}
-                            title={product.title}
-                            desc={product.desc}
-                            path={product.path}
+                            product={product}
                         />
                     </SwiperSlide>
                 ))}

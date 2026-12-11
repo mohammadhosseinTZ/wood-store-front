@@ -16,3 +16,22 @@ export type FeaturedCategoriesResponse = {
   message: string | null;
   data: FeaturedCategory[];
 };
+
+export type MenuCategoryChild = {
+  id: number;
+  name: string;
+  slug: string;
+};
+
+export type MenuCategory = {
+  id: number;
+  name: string;
+  slug: string;
+  children: MenuCategoryChild[];
+};
+
+export type CategoriesMenuResponse = {
+  status: number | string;
+  message: string | null;
+  data: MenuCategory[];
+};

@@ -7,6 +7,7 @@ import {
 } from '@/lib/api-error';
 import { API_BASE_URL } from '@/lib/config';
 import type {
+  AdminPriceTypeListEnvelope,
   AdminPriceTypeMutationEnvelope,
   AdminPriceTypePayload,
   AdminPriceTypesEnvelope,
@@ -60,6 +61,15 @@ export async function getPriceTypes(page = 1): Promise<AdminPriceTypesEnvelope> 
     cache: 'no-store',
   });
   return parseResponse<AdminPriceTypesEnvelope>(response);
+}
+
+/** لیست کامل انواع قیمت؛ برای دراپ داون تعیین قیمت محصول استفاده می‌شود. */
+export async function getPriceTypeList(): Promise<AdminPriceTypeListEnvelope['data']> {
+  const response = await fetch(`${PRICE_TYPES_ENDPOINT}/list`, {
+    cache: 'no-store',
+  });
+  const body = await parseResponse<AdminPriceTypeListEnvelope>(response);
+  return body.data;
 }
 
 export async function createPriceType(

@@ -13,8 +13,12 @@ export default function AdminSidebar() {
     pathname.startsWith('/admin/price-types');
   const [productSettingsOpen, setProductSettingsOpen] = useState(productSettingsActive);
 
-  const navClass = (href: string) =>
-    `${styles.navLink} ${pathname === href ? styles.navLinkActive : ''}`;
+  const navClass = (href: string) => {
+    const active =
+      pathname === href ||
+      (href === '/admin/products' && pathname.startsWith('/admin/products/'));
+    return `${styles.navLink} ${active ? styles.navLinkActive : ''}`;
+  };
 
   return (
     <aside className={styles.sidebar}>

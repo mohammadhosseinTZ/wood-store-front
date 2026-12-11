@@ -1,22 +1,36 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import styles from "./styles.module.css"
+import { TProduct } from '@/types/products'
+import config from '@/services/config'
 
-type Props = Record<"image" | "title" | "desc" | "path", string>
 
-export default function Product({ image, title, desc, path }: Props) {
+export default function Product({ product }: { product: TProduct }) {
+
     return (
         <div className={styles.products}>
-            <Link href={path} className={styles.imageWrapper}>
-                <Image alt='product' src={image} fill
-                    style={{ objectFit: "cover" }}
+            <Link href={`/product/${product.slug}`} className={styles.imageWrapper}>
+                <img
+                    alt={product.name}
+                    src={`${config.localapi}${product.image}`}
                 />
             </Link>
             <div className={styles.info}>
-                <h5> <Link href={path}>{title}</Link> </h5>
-                <p>{desc}</p>
-                <Link href={path}>مشاهده</Link>
+                <h5> <Link href={`/product/${product.slug}`}>{product.name}</Link> </h5>
+                <p>{product.description}</p>
+                <div className={styles.seperator}></div>
+                <div className={styles.attributes}>
+                    <span className="material-symbols-rounded">
+                        checklist
+                    </span>
+                    <div className={styles.attributeItmes}>
+                        {[...product.attributes].map(el => <span>{el.value}</span>)}
+                    </div>
+                </div>
+
+
             </div>
+            <Link className={styles.details} href={`/product/${product.slug}`}>مشاهده جزئیات بیشتر + لیست قیمت</Link>
         </div>
     )
 }

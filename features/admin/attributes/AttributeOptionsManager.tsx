@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState, type SetStateAction } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { GridColDef } from '@mui/x-data-grid';
 import CrudActions from '@/components/admin/crud/CrudActions';
 import CrudModal from '@/components/admin/crud/CrudModal';
@@ -16,14 +16,14 @@ import {
   createAttributeOption,
   deleteAttributeOption,
   getAttributeOptions,
-  getAllAttributes,
+  getAttributesList,
   updateAttributeOption,
 } from '@/services/admin/attributes';
 import type {
-  AdminAttribute,
   AdminAttributeOption,
   AdminAttributeOptionPayload,
   AdminAttributeOptionsEnvelope,
+  AdminAttributeWithOptions,
 } from '@/types/admin/attributes';
 import AttributeOptionForm from './AttributeOptionForm';
 import styles from './styles.module.css';
@@ -39,12 +39,9 @@ type ToastState = {
 };
 
 export default function AttributeOptionsManager() {
-  const [attributes, setAttributes] = useState<AdminAttribute[]>([]);
+  const [attributes, setAttributes] = useState<AdminAttributeWithOptions[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [rows, setRows] = useState<AdminAttributeOption[]>([]);
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(0);
-  const [lastPage, setLastPage] = useState(1);
   const [loadingAttributes, setLoadingAttributes] = useState(true);
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [reloadToken, setReloadToken] = useState(0);
@@ -61,18 +58,15 @@ export default function AttributeOptionsManager() {
   useEffect(() => {
     let cancelled = false;
 
-    getAllAttributes()
+    getAttributesList()
       .then((allAttributes) => {
         if (cancelled) return;
 
-        const selectable = allAttributes.filter(
-          (attribute) => attribute.type === 'select',
-        );
-        setAttributes(selectable);
+        setAttributes(allAttributes);
         setSelectedId((current) =>
-          current != null && selectable.some((attribute) => attribute.id === current)
+          current != null && allAttributes.some((attribute) => attribute.id === current)
             ? current
-            : selectable[0]?.id ?? null,
+            : allAttributes[0]?.id ?? null,
         );
       })
       .catch((loadError: unknown) => {
@@ -95,13 +89,11 @@ export default function AttributeOptionsManager() {
 
     let cancelled = false;
 
-    getAttributeOptions(selectedId, page + 1)
+    getAttributeOptions(selectedId)
       .then((response: AdminAttributeOptionsEnvelope) => {
         if (cancelled) return;
 
-        setRows(response.data.data);
-        setPageSize(response.data.per_page);
-        setLastPage(response.data.last_page);
+        setRows(response.data);
         setError('');
       })
       .catch((loadError: unknown) => {
@@ -117,7 +109,7 @@ export default function AttributeOptionsManager() {
     return () => {
       cancelled = true;
     };
-  }, [selectedId, page, reloadToken]);
+  }, [selectedId, reloadToken]);
 
   const selectedAttribute = useMemo(
     () => attributes.find((attribute) => attribute.id === selectedId) ?? null,
@@ -131,22 +123,11 @@ export default function AttributeOptionsManager() {
 
   const handleAttributeChange = (id: number) => {
     setRows([]);
-    setPageSize(0);
-    setLastPage(1);
     setError('');
-    setPage(0);
     setSelectedId(id);
     setLoadingOptions(true);
     setModal(null);
     setDeleting(null);
-  };
-
-  const handlePageChange = (value: SetStateAction<number | string>) => {
-    setLoadingOptions(true);
-    setPage((current) => {
-      const next = typeof value === 'function' ? value(current) : value;
-      return Number(next);
-    });
   };
 
   const handleSubmit = async (payload: AdminAttributeOptionPayload) => {
@@ -164,13 +145,7 @@ export default function AttributeOptionsManager() {
       }
 
       setModal(null);
-
-      if (!isEditing && page !== 0) {
-        setLoadingOptions(true);
-        setPage(0);
-      } else {
-        reloadOptions();
-      }
+      reloadOptions();
     } catch (saveError) {
       if (
         !isServerApiError(saveError) &&
@@ -195,13 +170,7 @@ export default function AttributeOptionsManager() {
       await deleteAttributeOption(deleting.id);
       setDeleting(null);
       showToast('گزینه حذف شد.', 'success');
-
-      if (rows.length === 1 && page > 0) {
-        setLoadingOptions(true);
-        setPage(page - 1);
-      } else {
-        reloadOptions();
-      }
+      reloadOptions();
     } catch (deleteError) {
       setDeleting(null);
       if (!isServerApiError(deleteError)) {
@@ -215,10 +184,7 @@ export default function AttributeOptionsManager() {
     }
   };
 
-  const tableRows = useMemo(
-    () => withRowNumbers(rows, page, pageSize),
-    [rows, page, pageSize],
-  );
+  const tableRows = useMemo(() => withRowNumbers(rows), [rows]);
 
   const existingValues = useMemo(
     () =>
@@ -261,7 +227,7 @@ export default function AttributeOptionsManager() {
         <div>
           <h1 className={styles.title}>گزینه های ویژگی</h1>
           <p className={styles.subtitle}>
-            مدیریت گزینه های ویژگی های از نوع «انتخابی»
+            مدیریت گزینه های ویژگی ها
           </p>
         </div>
         <button
@@ -283,8 +249,8 @@ export default function AttributeOptionsManager() {
         <div className={styles.emptyState}>
           <span className="material-symbols-rounded" aria-hidden="true">tune</span>
           <p>
-            هیچ ویژگی از نوع «انتخابی» وجود ندارد. گزینه ها فقط برای ویژگی های
-            انتخابی تعریف می شوند.
+            هیچ ویژگی وجود ندارد. برای تعریف گزینه، ابتدا از صفحه مدیریت ویژگی ها
+            یک ویژگی بسازید.
           </p>
           <Link className={styles.secondaryButton} href="/admin/attributes">
             مدیریت ویژگی ها
@@ -324,9 +290,7 @@ export default function AttributeOptionsManager() {
             <DynamicTable
               columns={columns}
               rows={tableRows}
-              paginateCount={lastPage}
-              page={page}
-              setPage={handlePageChange}
+              hidePagination
             />
           )}
         </>

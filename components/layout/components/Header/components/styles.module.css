@@ -3,6 +3,7 @@
     flex-direction: column;
     flex-wrap: wrap;
     padding: 15px;
+    min-height: 168px;
 }
 .itemWrapper>a:first-child{
     border-bottom: 1px dashed var(--color-secondary);
@@ -31,5 +32,6 @@
 @media screen and (max-width:1400px) {
         .itemWrapper{
             padding:10px 0px !important;
+            min-height: 0;
         }
 }
