@@ -13,9 +13,9 @@ export type SiteInfoFormValues = {
   phone_number_one: string;
   phone_number_two: string | null;
   phone_number_three: string | null;
-  instagram: string;
-  whatsapp: string;
-  telegram: string;
+  instagram: string | null;
+  whatsapp: string | null;
+  telegram: string | null;
 };
 
 export const SITE_INFO_FORM_FIELDS: (keyof SiteInfoFormValues)[] = [
@@ -36,17 +36,22 @@ const requiredText = (label: string, max: number) =>
     .min(1, `${label} الزامی است.`)
     .max(max, `${label} حداکثر ${max.toLocaleString('fa-IR')} کاراکتر است.`);
 
-const optionalPhone = z.preprocess(
-  (value) => {
-    if (typeof value !== 'string') return value;
-    const trimmed = value.trim();
-    return trimmed === '' ? null : trimmed;
-  },
-  z
-    .string()
-    .max(SITE_INFO_FIELD_LIMITS.phone, 'شماره تلفن حداکثر ۲۵۵ کاراکتر است.')
-    .nullable(),
-);
+const optionalText = (label: string, max: number) =>
+  z.preprocess(
+    (value) => {
+      if (typeof value !== 'string') return value;
+      const trimmed = value.trim();
+      return trimmed === '' ? null : trimmed;
+    },
+    z
+      .string()
+      .max(max, `${label} حداکثر ${max.toLocaleString('fa-IR')} کاراکتر است.`)
+      .nullable(),
+  );
+
+const optionalPhone = optionalText('شماره تلفن', SITE_INFO_FIELD_LIMITS.phone);
+const optionalSocial = (label: string) =>
+  optionalText(label, SITE_INFO_FIELD_LIMITS.social);
 
 export const siteInfoSchema = z.object({
   site_name: requiredText('نام سایت', SITE_INFO_FIELD_LIMITS.siteName),
@@ -54,7 +59,7 @@ export const siteInfoSchema = z.object({
   phone_number_one: requiredText('شماره تلفن اول', SITE_INFO_FIELD_LIMITS.phone),
   phone_number_two: optionalPhone,
   phone_number_three: optionalPhone,
-  instagram: requiredText('اینستاگرام', SITE_INFO_FIELD_LIMITS.social),
-  whatsapp: requiredText('واتساپ', SITE_INFO_FIELD_LIMITS.social),
-  telegram: requiredText('تلگرام', SITE_INFO_FIELD_LIMITS.social),
+  instagram: optionalSocial('اینستاگرام'),
+  whatsapp: optionalSocial('واتساپ'),
+  telegram: optionalSocial('تلگرام'),
 });

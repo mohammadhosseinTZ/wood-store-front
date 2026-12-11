@@ -34,9 +34,9 @@ export default function SiteInfoForm({ saving, onCancel, onSubmit }: Props) {
       phone_number_one: '',
       phone_number_two: '',
       phone_number_three: '',
-      instagram: '',
-      whatsapp: '',
-      telegram: '',
+      instagram: null,
+      whatsapp: null,
+      telegram: null,
     },
   });
 
@@ -47,9 +47,9 @@ export default function SiteInfoForm({ saving, onCancel, onSubmit }: Props) {
       phone_number_one: values.phone_number_one.trim(),
       phone_number_two: values.phone_number_two?.trim() || null,
       phone_number_three: values.phone_number_three?.trim() || null,
-      instagram: values.instagram.trim(),
-      whatsapp: values.whatsapp.trim(),
-      telegram: values.telegram.trim(),
+      instagram: values.instagram?.trim() || null,
+      whatsapp: values.whatsapp?.trim() || null,
+      telegram: values.telegram?.trim() || null,
     };
 
     try {
@@ -185,7 +185,7 @@ export default function SiteInfoForm({ saving, onCancel, onSubmit }: Props) {
 
           <div className={styles.field}>
             <label className={styles.label} htmlFor="site-info-instagram">
-              اینستاگرام *
+              اینستاگرام
             </label>
             <input
               className={styles.input}
@@ -203,7 +203,7 @@ export default function SiteInfoForm({ saving, onCancel, onSubmit }: Props) {
 
           <div className={styles.field}>
             <label className={styles.label} htmlFor="site-info-whatsapp">
-              واتساپ *
+              واتساپ
             </label>
             <input
               className={styles.input}
@@ -221,7 +221,7 @@ export default function SiteInfoForm({ saving, onCancel, onSubmit }: Props) {
 
           <div className={styles.field}>
             <label className={styles.label} htmlFor="site-info-telegram">
-              تلگرام *
+              تلگرام
             </label>
             <input
               className={styles.input}

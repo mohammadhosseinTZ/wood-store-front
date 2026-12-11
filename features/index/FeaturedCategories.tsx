@@ -1,49 +1,26 @@
-'use client';
 
-import { useEffect, useState } from 'react';
 import Categories from '@/components/shares/Categories';
-import { getFeaturedCategories } from '@/services/categories';
-import type { FeaturedCategory } from '@/types/categories';
+import config from '@/services/config';
+import { FeaturedCategory } from '@/types/categories';
 
-const MAX_FEATURED_CATEGORIES = 5;
+const res = await fetch(`${config.localapi}categories/featured`);
 
-function normalizeSlug(slug: string) {
-  return slug.replace(/^\/+|\/+$/g, '');
-}
+const data = await res.json();
 
-type Props = {
-  bgVisible?: boolean;
-};
+const categories: FeaturedCategory[] = data.status === 200
+  ? data.data
+  : [];
 
-export default function FeaturedCategories({ bgVisible = true }: Props) {
-  const [categories, setCategories] = useState<FeaturedCategory[] | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    getFeaturedCategories()
-      .then((items) => {
-        if (!cancelled) setCategories(items.slice(0, MAX_FEATURED_CATEGORIES));
-      })
-      .catch(() => {
-        if (!cancelled) setCategories([]);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const loading = categories === null;
+export default function FeaturedCategories({ bgVisible = true }: { bgVisible: boolean }) {
 
   return (
     <Categories
       bgVisible={bgVisible}
-      loading={loading}
-      categories={(categories ?? []).map((category) => ({
+      loading={!categories.length}
+      categories={(categories ?? []).map((category: FeaturedCategory) => ({
         title: category.name,
         desc: category.description,
-        link: `/product-category/${normalizeSlug(category.slug)}`,
+        link: `/product-category/${category.slug}`,
       }))}
     />
   );

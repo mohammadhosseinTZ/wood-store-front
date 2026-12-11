@@ -31,6 +31,14 @@ const formatPhones = (siteInfo: SiteInfo) =>
     .filter(Boolean)
     .join(' / ');
 
+async function revalidateSiteInfoCache() {
+  try {
+    await fetch('/api/site-info/revalidate', { method: 'POST' });
+  } catch (error) {
+    console.error('Failed to revalidate site info cache:', error);
+  }
+}
+
 export default function SiteInfosManager() {
   const [siteInfos, setSiteInfos] = useState<SiteInfo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,6 +98,7 @@ export default function SiteInfosManager() {
       await createSiteInfo(payload);
       setFormOpen(false);
       showToast('اطلاعات سایت با موفقیت ثبت شد.', 'success');
+      await revalidateSiteInfoCache();
       reloadSiteInfos();
     } catch (error) {
       if (
@@ -115,6 +124,7 @@ export default function SiteInfosManager() {
       await deleteSiteInfo(deleting.id);
       setDeleting(null);
       showToast('اطلاعات سایت حذف شد.', 'success');
+      await revalidateSiteInfoCache();
       reloadSiteInfos();
     } catch (error) {
       setDeleting(null);
@@ -222,18 +232,27 @@ export default function SiteInfosManager() {
                     </span>
                   </td>
                   <td>
-                    <span className={styles.truncate} title={siteInfo.instagram}>
-                      {siteInfo.instagram}
+                    <span
+                      className={styles.truncate}
+                      title={siteInfo.instagram ?? undefined}
+                    >
+                      {siteInfo.instagram ?? '—'}
                     </span>
                   </td>
                   <td>
-                    <span className={styles.truncate} title={siteInfo.whatsapp}>
-                      {siteInfo.whatsapp}
+                    <span
+                      className={styles.truncate}
+                      title={siteInfo.whatsapp ?? undefined}
+                    >
+                      {siteInfo.whatsapp ?? '—'}
                     </span>
                   </td>
                   <td>
-                    <span className={styles.truncate} title={siteInfo.telegram}>
-                      {siteInfo.telegram}
+                    <span
+                      className={styles.truncate}
+                      title={siteInfo.telegram ?? undefined}
+                    >
+                      {siteInfo.telegram ?? '—'}
                     </span>
                   </td>
                   <td>

@@ -1,16 +1,6 @@
-export type SiteInfo = {
-  id: number;
-  site_name: string;
-  address: string;
-  phone_number_one: string;
-  phone_number_two: string | null;
-  phone_number_three: string | null;
-  instagram: string;
-  whatsapp: string;
-  telegram: string;
-  created_at?: string;
-  updated_at?: string;
-};
+import type { SiteInfo } from '@/types/site-info';
+
+export type { SiteInfo, SiteInfosResponse } from '@/types/site-info';
 
 export type SiteInfoPayload = {
   site_name: string;
@@ -18,15 +8,9 @@ export type SiteInfoPayload = {
   phone_number_one: string;
   phone_number_two: string | null;
   phone_number_three: string | null;
-  instagram: string;
-  whatsapp: string;
-  telegram: string;
-};
-
-export type SiteInfosResponse = {
-  status: number | string;
-  message: string | null;
-  data: SiteInfo[];
+  instagram: string | null;
+  whatsapp: string | null;
+  telegram: string | null;
 };
 
 export type SiteInfoMutationResponse = {
