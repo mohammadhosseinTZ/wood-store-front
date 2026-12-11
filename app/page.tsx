@@ -1,7 +1,7 @@
 
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
-import HeroPage from "@/components/layout/Hero";
+import HeroPage from "@/features/index/Hero";
 import Articles from "@/features/index/Articles";
 import Banner from "@/features/index/Banner";
 import Cards from "@/features/index/Cards";
