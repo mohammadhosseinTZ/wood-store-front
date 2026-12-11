@@ -11,7 +11,7 @@ export default function Product({ product }: { product: TProduct }) {
             <Link href={`/product/${product.slug}`} className={styles.imageWrapper}>
                 <img
                     alt={product.name}
-                    src={`${config.localapi}${product.image}`}
+                    src={`${config.path}${product.image}`}
                 />
             </Link>
             <div className={styles.info}>

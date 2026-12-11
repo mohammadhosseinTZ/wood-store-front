@@ -1,61 +1,33 @@
-"use client";
-
 import Link from "next/link";
 import styles from "./styles.module.css";
-import { useEffect, useState } from "react";
-import MenuItems from "./components/Header/MenuItems"
-import HamburgerButton from "./components/Header/HamburgerButton";
-import { Box } from "@mui/material";
+import MenuItems from "./components/Header/MenuItems";
+import HeaderShell from "./components/Header/HeaderShell";
 
 export default function Header() {
-    const [isScrolled, setIsScrolled] = useState(false);
-    const [open, setOpen] = useState(false);
-
-    useEffect(() => {
-        const handleScroll = () => {
-            setIsScrolled(window.scrollY > 10);
-        };
-
-        window.addEventListener("scroll", handleScroll);
-
-        return () => {
-            window.removeEventListener("scroll", handleScroll);
-        };
-    }, []);
-
     return (
         <>
             <div className={styles.siteDesc}>
                 آخرین بروزرسانی قیمت‌ها:۱۴۰۵/۰۸/۰۲
             </div>
 
-            <header
-                className={`${styles.header}  ${isScrolled ? styles.scrolled : ""}`}
+            <HeaderShell
+                mobileMenu={<MenuItems mobile />}
             >
-                <div className="container">
-
-                    <HamburgerButton
-                        open={open}
-                        onClick={() => setOpen(!open)}
-                    />
-                    <div className={styles.buttons}>
-
-
-                        <Link href="/">
-                            ۰۲۱ ۴۴۲۲۱۹۰۳
-                            <span className="material-symbols-rounded">
-                                call
-                            </span>
-
-                        </Link>
-                    </div>
-                    <Box className={styles.menuItems}>
-                        <MenuItems />
-                    </Box>
-
-                    <h6>مهدی تشکر</h6>
+                <div className={styles.buttons}>
+                    <Link href="/">
+                        ۰۲۱ ۴۴۲۲۱۹۰۳
+                        <span className="material-symbols-rounded">
+                            call
+                        </span>
+                    </Link>
                 </div>
-            </header>
+
+                <div className={styles.menuItems}>
+                    <MenuItems />
+                </div>
+
+                <h6>مهدی تشکر</h6>
+            </HeaderShell>
         </>
     );
 }

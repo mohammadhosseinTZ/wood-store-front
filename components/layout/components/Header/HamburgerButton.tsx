@@ -6,9 +6,10 @@ import styles from "./styles.module.css"
 type Props = {
     open: boolean;
     onClick: () => void;
+    children: React.ReactNode;
 };
 
-export default function HamburgerButton({ open, onClick }: Props) {
+export default function HamburgerButton({ open, onClick, children }: Props) {
     return (
         <>
             <button
@@ -22,7 +23,7 @@ export default function HamburgerButton({ open, onClick }: Props) {
                 <span></span>
             </button>
 
-            <MenuMobile open={open} />
+            <MenuMobile open={open}>{children}</MenuMobile>
         </>
     );
 }

@@ -37,6 +37,12 @@ export default function AdminSidebar() {
               اطلاعات هیرو
             </Link>
           </li>
+          <li>
+            <Link className={navClass('/admin/site-infos')} href="/admin/site-infos">
+              <span className="material-symbols-rounded" aria-hidden="true">contact_page</span>
+              اطلاعات سایت
+            </Link>
+          </li>
           <li className={styles.accordion}>
             <button
               type="button"

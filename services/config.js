@@ -5,7 +5,8 @@ export const envValues = {
 };
 
 const config = {
-    localapi: `${envValues.apiAddress}/`,
+    localapi: `${envValues.apiAddress}/${process.env.NEXT_PUBLIC_SERVICE}/`,
+    path: `${envValues.apiAddress}/`,
     serviceRoute: process.env.NEXT_PUBLIC_SERVICE,
 };
 

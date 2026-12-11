@@ -16,6 +16,9 @@ import type {
 const FEATURED_CATEGORIES_ENDPOINT = `${API_BASE_URL}/categories/featured`;
 const CATEGORIES_MENU_ENDPOINT = `${API_BASE_URL}/categories/menu`;
 
+/** منوی هدر روزی یک‌بار از بک‌اند دریافت و کش می‌شود. */
+const CATEGORIES_MENU_REVALIDATE_SECONDS = 60 * 60 * 24;
+
 export async function getFeaturedCategories(): Promise<FeaturedCategory[]> {
   const response = await fetch(FEATURED_CATEGORIES_ENDPOINT, {
     cache: 'no-store',
@@ -35,7 +38,7 @@ export async function getFeaturedCategories(): Promise<FeaturedCategory[]> {
 
 export async function getCategoriesMenu(): Promise<MenuCategory[]> {
   const response = await fetch(CATEGORIES_MENU_ENDPOINT, {
-    cache: 'no-store',
+    next: { revalidate: CATEGORIES_MENU_REVALIDATE_SECONDS },
   });
   const body = (await response.json()) as CategoriesMenuResponse;
 

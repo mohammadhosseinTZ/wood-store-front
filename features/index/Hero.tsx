@@ -2,12 +2,16 @@
 import type { Hero } from '@/types/hero';
 import ContainedLink from '../../components/buttons/ContainedLink';
 import heroStyles from './heroStyles.module.css';
+import config from '@/services/config';
 
 export default async function HeroPage() {
   let hero: Hero | null = null;
 
+
+
   try {
-    const res = await fetch('http://127.0.0.1:8000/api/heroes', {
+    const res = await fetch(`${config.localapi}heroes`, {
+      method: 'GET',
       cache: 'force-cache',
     });
 

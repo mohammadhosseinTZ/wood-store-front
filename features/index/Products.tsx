@@ -1,9 +1,10 @@
 import Products from "@/components/shares/Products";
 import TitleWrapper from "@/components/shares/TitleWrapper";
+import config from "@/services/config";
 
 export default async function ProductsPage() {
 
-    const res = await fetch("http://127.0.0.1:8000/api/products/tops");
+    const res = await fetch(`${config.localapi}products/tops`);
 
     const data = await res.json();
 

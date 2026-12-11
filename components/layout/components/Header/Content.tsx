@@ -1,11 +1,7 @@
-'use client';
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import Item from "./components/Item";
 import styles from "./styles.module.css";
-import { isServerApiError } from "@/lib/api-error";
 import { getCategoriesMenu } from "@/services/categories";
 import type { MenuCategory } from "@/types/categories";
 
@@ -20,38 +16,28 @@ const getCategoryHref = (category: MenuCategory) =>
 const getChildHref = (category: MenuCategory, childSlug: string) =>
     `/product-category/${normalizeSlug(category.slug)}/${normalizeSlug(childSlug)}`;
 
-export default function Content() {
-    const [categories, setCategories] = useState<MenuCategory[]>([]);
+async function getMenuCategories(): Promise<MenuCategory[]> {
+    try {
+        const loadedCategories = await getCategoriesMenu();
 
-    useEffect(() => {
-        let cancelled = false;
+        const childIds = new Set<number>();
+        for (const category of loadedCategories) {
+            for (const child of category.children ?? []) {
+                childIds.add(child.id);
+            }
+        }
 
-        getCategoriesMenu()
-            .then((loadedCategories) => {
-                if (cancelled) return;
+        return loadedCategories
+            .filter((category) => !childIds.has(category.id))
+            .slice(0, MENU_CATEGORY_LIMIT);
+    } catch (loadError) {
+        console.error("Failed to load categories menu:", loadError);
+        return [];
+    }
+}
 
-                const childIds = new Set<number>();
-                for (const category of loadedCategories) {
-                    for (const child of category.children ?? []) {
-                        childIds.add(child.id);
-                    }
-                }
-
-                setCategories(
-                    loadedCategories
-                        .filter((category) => !childIds.has(category.id))
-                        .slice(0, MENU_CATEGORY_LIMIT),
-                );
-            })
-            .catch((loadError: unknown) => {
-                if (cancelled || isServerApiError(loadError)) return;
-                setCategories([]);
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, []);
+export default async function Content() {
+    const categories = await getMenuCategories();
 
     const slots: (MenuCategory | null)[] = Array.from(
         { length: MENU_CATEGORY_LIMIT },

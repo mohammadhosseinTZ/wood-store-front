@@ -1,10 +1,8 @@
 import { Box } from "@mui/material"
 import styles from "./styles.module.css"
-import MenuItems from "./MenuItems"
 
-export default function MenuMobile({ open }: { open: boolean }) {
+export default function MenuMobile({ open, children }: { open: boolean; children: React.ReactNode }) {
     return <Box className={`${styles.mobileMenuWrapper} ${open ? styles.active : ''}`}>
-
-        <MenuItems mobile={true} />
+        {children}
     </Box>
 }
