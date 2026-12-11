@@ -2,29 +2,12 @@
 import type { Hero } from '@/types/hero';
 import ContainedLink from '../../components/buttons/ContainedLink';
 import heroStyles from './heroStyles.module.css';
-import config from '@/services/config';
+import { getHeroes } from '@/services/heroes';
 
 export default async function HeroPage() {
-  let hero: Hero | null = null;
+  const heroes = await getHeroes();
 
-
-
-  try {
-    const res = await fetch(`${config.localapi}heroes`, {
-      method: 'GET',
-      cache: 'force-cache',
-    });
-
-    if (res.ok) {
-      const data = await res.json();
-
-      if (data.status === 200 && Array.isArray(data.data)) {
-        hero = data.data[0] ?? null;
-      }
-    }
-  } catch (error) {
-    console.error('Failed to fetch hero:', error);
-  }
+  const hero = heroes?.[0] ?? null;
 
   return (
     <section

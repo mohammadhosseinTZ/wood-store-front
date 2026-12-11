@@ -1,15 +1,9 @@
 
 import Categories from '@/components/shares/Categories';
-import config from '@/services/config';
+import { getFeaturedProducts } from '@/services/api/catrgory';
 import { FeaturedCategory } from '@/types/categories';
 
-const res = await fetch(`${config.localapi}categories/featured`);
-
-const data = await res.json();
-
-const categories: FeaturedCategory[] = data.status === 200
-  ? data.data
-  : [];
+const categories = await getFeaturedProducts() || [];
 
 export default function FeaturedCategories({ bgVisible = true }: { bgVisible: boolean }) {
 

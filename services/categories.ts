@@ -36,6 +36,23 @@ export async function getFeaturedCategories(): Promise<FeaturedCategory[]> {
   return body.data ?? [];
 }
 
+export async function getParentsCategories(): Promise<FeaturedCategory[]> {
+  const response = await fetch(FEATURED_CATEGORIES_ENDPOINT, {
+    cache: 'no-store',
+  });
+  const body = (await response.json()) as FeaturedCategoriesResponse;
+
+  if (isApiErrorResponse(response, body)) {
+    const status = resolveApiStatus(response.status, body);
+    throw new ApiRequestError(
+      getApiErrorMessage(body, 'خطا در دریافت دسته بندی های منتخب', response.status),
+      isServerErrorStatus(status),
+    );
+  }
+
+  return body.data ?? [];
+}
+
 export async function getCategoriesMenu(): Promise<MenuCategory[]> {
   const response = await fetch(CATEGORIES_MENU_ENDPOINT, {
     next: { revalidate: CATEGORIES_MENU_REVALIDATE_SECONDS },

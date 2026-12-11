@@ -1,16 +1,10 @@
 import Products from "@/components/shares/Products";
 import TitleWrapper from "@/components/shares/TitleWrapper";
-import config from "@/services/config";
+import { getTopProducts } from "@/services/api/product";
 
 export default async function ProductsPage() {
 
-    const res = await fetch(`${config.localapi}products/tops`);
-
-    const data = await res.json();
-
-    const products = data.status === 200
-        ? data.data
-        : [];
+    const products = await getTopProducts() || []
 
     return (
         <main>
